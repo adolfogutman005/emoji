@@ -95,7 +95,7 @@ form.post('/createConceptForm', async (c) => {
     console.log('Concept saved. Creating Reddit post...');
 
     // 🔥 This is where failures usually happen
-    const post = await createPost(`${normalizedCategory} question}`);
+    const post = await createPost(`${normalizedCategory} question`);
 
     if (!post?.id) {
       throw new Error('Post created but no ID returned');
