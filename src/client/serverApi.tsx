@@ -109,6 +109,14 @@ export type RedditInfoSubreddit = {
   searchConceptUrl: string;
 };
 
+export type RedditInfoPost = {
+  title: string;
+  url: string;
+  subredditName: string;
+  score: number;
+  numberOfComments: number;
+};
+
 export const getRedditInfo = async (conceptId: string) => {
   return await getFromServer(`/concept/${conceptId}/reddit-info`);
 };

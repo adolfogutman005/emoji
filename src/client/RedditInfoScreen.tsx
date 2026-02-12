@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { navigateTo } from '@devvit/web/client';
-import { getRedditInfo, type RedditInfoSubreddit } from './serverApi';
+import { getRedditInfo, type RedditInfoPost, type RedditInfoSubreddit } from './serverApi';
 
 type RedditInfoScreenProps = {
   concept: { id: string; answer: string; category: string };
@@ -14,6 +14,7 @@ const openUrl = (url: string) => {
 
 export const RedditInfoScreen = ({ concept, onBack }: RedditInfoScreenProps) => {
   const [subreddits, setSubreddits] = useState<RedditInfoSubreddit[]>([]);
+  const [posts, setPosts] = useState<RedditInfoPost[]>([]);
   const [searchUrl, setSearchUrl] = useState<string>('');
   const [loading, setLoading] = useState(true);
 
@@ -26,9 +27,11 @@ export const RedditInfoScreen = ({ concept, onBack }: RedditInfoScreenProps) => 
       if (data && typeof data === 'object') {
         const d = data as {
           subreddits?: RedditInfoSubreddit[];
+          posts?: RedditInfoPost[];
           searchUrl?: string;
         };
         setSubreddits(Array.isArray(d.subreddits) ? d.subreddits : []);
+        setPosts(Array.isArray(d.posts) ? d.posts : []);
         setSearchUrl(typeof d.searchUrl === 'string' ? d.searchUrl : '');
       }
       setLoading(false);
@@ -105,7 +108,33 @@ export const RedditInfoScreen = ({ concept, onBack }: RedditInfoScreenProps) => 
         </section>
       )}
 
-      {!loading && subreddits.length === 0 && !searchUrl && (
+      {posts.length > 0 && (
+        <section className="mb-6">
+          <h3 className="text-lg font-semibold text-gray-800 mb-2">
+            Posts about &quot;{concept.answer}&quot;
+          </h3>
+          <ul className="flex flex-col gap-2">
+            {posts.map((post, i) => (
+              <li key={`${post.subredditName}-${i}-${post.url}`}>
+                <button
+                  type="button"
+                  className="w-full text-left py-3 px-3 rounded-lg border border-gray-200 hover:bg-gray-50"
+                  onClick={() => openUrl(post.url)}
+                >
+                  <div className="font-medium text-gray-900 line-clamp-2">
+                    {post.title}
+                  </div>
+                  <div className="text-xs text-gray-500 mt-1">
+                    r/{post.subredditName} · {post.score} ↑ · {post.numberOfComments} comments
+                  </div>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {!loading && subreddits.length === 0 && posts.length === 0 && !searchUrl && (
         <p className="text-gray-500">
           No Reddit results available.
         </p>

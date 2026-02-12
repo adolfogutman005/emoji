@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { reddit } from '@devvit/web/server';
 import type {
   CreateRepresentationResponse,
   GuessResponse,
@@ -209,6 +210,20 @@ type RedditInfoSubreddit = {
   searchConceptUrl: string;
 };
 
+type RedditInfoPost = {
+  title: string;
+  url: string;
+  subredditName: string;
+  score: number;
+  numberOfComments: number;
+};
+
+function buildPostUrl(permalink: string): string {
+  if (!permalink) return '';
+  const path = permalink.startsWith('http') ? permalink : permalink.startsWith('/') ? permalink : `/${permalink}`;
+  return path.startsWith('http') ? path : `https://www.reddit.com${path}`;
+}
+
 api.get('/concept/:conceptId/reddit-info', async (c) => {
   const kv = getKv(c.env);
   const conceptId = c.req.param('conceptId');
@@ -216,9 +231,10 @@ api.get('/concept/:conceptId/reddit-info', async (c) => {
     return c.json<ErrorResponse>({ error: 'conceptId is required' }, 400);
   }
 
-  const cacheKey = `reddit-info:${conceptId}`;
+  const cacheKey = `reddit-info:v2:${conceptId}`;
   const cached = await kv.get<{
     subreddits: RedditInfoSubreddit[];
+    posts: RedditInfoPost[];
     searchUrl: string;
   }>(cacheKey);
   if (cached) {
@@ -243,8 +259,41 @@ api.get('/concept/:conceptId/reddit-info', async (c) => {
     searchConceptUrl: `https://www.reddit.com/r/${encodeURIComponent(name)}/search/?q=${query}&restrict_sr=on`,
   }));
 
+  const conceptLower = concept.answer.toLowerCase().trim();
+  const posts: RedditInfoPost[] = [];
+
+  for (const subredditName of subredditNames.slice(0, 5)) {
+    try {
+      const listing = reddit.getTopPosts({
+        subredditName,
+        limit: 15,
+        timeframe: 'year',
+      });
+      const page = await listing.get(15);
+      for (const post of page) {
+        const title = (post.title ?? '').toLowerCase();
+        if (!conceptLower || title.includes(conceptLower)) {
+          const permalink = post.permalink ?? '';
+          const url = buildPostUrl(permalink);
+          if (url) {
+            posts.push({
+              title: post.title ?? '',
+              url,
+              subredditName: post.subredditName ?? subredditName,
+              score: post.score ?? 0,
+              numberOfComments: post.numberOfComments ?? 0,
+            });
+          }
+        }
+      }
+    } catch {
+      // skip if subreddit fails (private, etc.)
+    }
+  }
+
   const result = {
     subreddits,
+    posts: posts.slice(0, 20),
     searchUrl,
   };
   await kv.set(cacheKey, result);
