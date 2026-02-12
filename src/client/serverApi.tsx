@@ -98,3 +98,7 @@ export const getDiscovered = async (userId: string) => {
     `/discovered?userId=${encodeURIComponent(userId)}`
   );
 };
+
+export const getConceptPost = async (conceptId: string) => {
+  return await getFromServer(`/concept/${conceptId}/post`);
+};

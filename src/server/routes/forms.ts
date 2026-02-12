@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import type { UiResponse } from '@devvit/web/shared';
 import { v4 as uuidv4 } from 'uuid';
+import { context } from '@devvit/web/server';
 import { getKv, getKvSource } from '../kv';
 import { CATEGORIES } from '../core/categories';
 import { createPost } from '../core/post';
@@ -105,6 +106,10 @@ form.post('/createConceptForm', async (c) => {
 
     await kv.set(`post:${post.id}:conceptId`, id);
     await kv.set(`concept:${id}:postId`, post.id);
+    const subredditName = (context as { subredditName?: string }).subredditName;
+    if (subredditName) {
+      await kv.set(`concept:${id}:subreddit`, subredditName);
+    }
 
     return c.json<UiResponse>({
       showToast: {

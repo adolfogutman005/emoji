@@ -1,8 +1,8 @@
 // src/client/CreateScreen.tsx
 import { useEffect, useRef, useState } from 'react';
-import { context } from '@devvit/web/client';
+import { context, navigateTo } from '@devvit/web/client';
 import { EMOJI_CATEGORIES } from './emojiData';
-import { addToDiscovered, createRepresentation, getRandomCreatedConcept } from './serverApi';
+import { addToDiscovered, createRepresentation, getConceptPost, getRandomCreatedConcept } from './serverApi';
 
 type Screen =
   | 'main'
@@ -35,8 +35,25 @@ export const CreateScreen = ({ navigate, concept: conceptProp }: CreateScreenPro
   );
   const [discoveredAdding, setDiscoveredAdding] = useState(false);
   const [discoveredAdded, setDiscoveredAdded] = useState(false);
+  const [conceptPostId, setConceptPostId] = useState<string | null | 'none'>(null);
+  const [conceptSubreddit, setConceptSubreddit] = useState<string | null>(null);
 
   const allFilled = emojis.every((e) => e !== '');
+  const currentPostId = (context as { postId?: string }).postId ?? undefined;
+  const buildPostUrl = (postId: string) => {
+    const shortId = postId.replace(/^t3_/, '');
+    const sub =
+      conceptSubreddit ??
+      (context as { subredditName?: string }).subredditName ??
+      'reddit';
+    return `https://www.reddit.com/r/${sub}/comments/${shortId}`;
+  };
+  const isOnConceptPost =
+    concept &&
+    conceptPostId &&
+    conceptPostId !== 'none' &&
+    currentPostId != null &&
+    currentPostId === conceptPostId;
 
   const categoryRef = useRef<HTMLDivElement>(null);
   const emojiGridRef = useRef<HTMLDivElement>(null);
@@ -67,6 +84,32 @@ export const CreateScreen = ({ navigate, concept: conceptProp }: CreateScreenPro
     };
     load();
   }, [conceptProp]);
+
+  useEffect(() => {
+    if (!concept) {
+      setConceptPostId(null);
+      setConceptSubreddit(null);
+      return;
+    }
+    let cancelled = false;
+    const load = async () => {
+      setConceptPostId(null);
+      setConceptSubreddit(null);
+      const data = await getConceptPost(concept.id);
+      if (cancelled) return;
+      const raw = data as { postId?: string; subreddit?: string } | null;
+      const postId =
+        raw && typeof raw.postId === 'string' ? raw.postId : null;
+      const subreddit =
+        raw && typeof raw.subreddit === 'string' ? raw.subreddit : null;
+      setConceptPostId(postId ?? 'none');
+      setConceptSubreddit(subreddit);
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [concept?.id]);
 
   const handleSelectEmoji = (emoji: string) => {
     if (activeIndex === null) return;
@@ -174,12 +217,35 @@ export const CreateScreen = ({ navigate, concept: conceptProp }: CreateScreenPro
           >
             Get more Information
           </button>
-          <button
-            className="px-3 py-1.5 text-sm font-medium bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300"
-            onClick={() => {}}
-          >
-            Go to Post
-          </button>
+          {conceptPostId === 'none' ? (
+            <button
+              className="px-3 py-1.5 text-sm font-medium bg-gray-200 text-gray-400 rounded-lg cursor-not-allowed"
+              disabled
+              title="No post linked for this concept"
+            >
+              Go to Post
+            </button>
+          ) : isOnConceptPost ? (
+            <span className="px-3 py-1.5 text-sm text-gray-500">
+              You&apos;re on this post
+            </span>
+          ) : conceptPostId ? (
+            <button
+              className="px-3 py-1.5 text-sm font-medium bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300"
+              onClick={() => {
+                navigateTo(buildPostUrl(conceptPostId));
+              }}
+            >
+              Go to Post
+            </button>
+          ) : (
+            <button
+              className="px-3 py-1.5 text-sm font-medium bg-gray-200 text-gray-400 rounded-lg animate-pulse"
+              disabled
+            >
+              Go to Post
+            </button>
+          )}
         </div>
       )}
 

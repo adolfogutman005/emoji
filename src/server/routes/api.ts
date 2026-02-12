@@ -179,6 +179,20 @@ api.get('/concept/:conceptId/stats', async (c) => {
   return c.json({ percentCorrect, totalGuesses: total });
 });
 
+api.get('/concept/:conceptId/post', async (c) => {
+  const kv = getKv(c.env);
+  const conceptId = c.req.param('conceptId');
+  if (!conceptId) {
+    return c.json<ErrorResponse>({ error: 'conceptId is required' }, 400);
+  }
+  const postId = await kv.get<string>(`concept:${conceptId}:postId`);
+  if (!postId) {
+    return c.json<ErrorResponse>({ error: 'No post for this concept' }, 404);
+  }
+  const subreddit = await kv.get<string>(`concept:${conceptId}:subreddit`);
+  return c.json({ postId, subreddit: subreddit ?? undefined });
+});
+
 api.get('/concept/random-by-category/:category', async (c) => {
   const kv = getKv(c.env);
   const category = c.req.param('category');
