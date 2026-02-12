@@ -1,33 +1,35 @@
 @import 'tailwindcss';
 
-/* Design system: minimalistic, playful, Reddit-integrated */
+/* Design system: dark theme, Outfit font */
 @theme {
-  --color-page: #FAFAFA;
-  --color-surface: #FFFFFF;
-  --color-accent: #1ABC9C;
-  --color-accent-hover: #16A085;
-  --color-accent-secondary: #8E44AD;
-  --color-accent-secondary-hover: #7D3C98;
-  --color-text: #333333;
-  --color-text-muted: #6B7280;
-  --color-correct: #27AE60;
-  --color-incorrect: #E74C3C;
-  --color-input-border: #DDDDDD;
-  --color-border: #E5E7EB;
+  --color-page: #0F0F0F;
+  --color-surface: #1A1A1A;
+  --color-surface-elevated: #252525;
+  --color-accent: #2DD4BF;
+  --color-accent-hover: #5EEAD4;
+  --color-accent-secondary: #A78BFA;
+  --color-accent-secondary-hover: #C4B5FD;
+  --color-text: #F4F4F5;
+  --color-text-muted: #A1A1AA;
+  --color-correct: #34D399;
+  --color-incorrect: #F87171;
+  --color-input-border: #3F3F46;
+  --color-border: #27272A;
   --radius-input: 0.5rem;
   --radius-button: 0.5rem;
-  --shadow-card: 0 1px 3px 0 rgb(0 0 0 / 0.06), 0 1px 2px -1px rgb(0 0 0 / 0.06);
-  --shadow-button: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-card: 0 4px 6px -1px rgb(0 0 0 / 0.3), 0 2px 4px -2px rgb(0 0 0 / 0.2);
+  --shadow-button: 0 1px 3px 0 rgb(0 0 0 / 0.3);
 }
 
-/* Base: soft neutral background, readable text */
+/* Base: dark background, light text, Outfit font */
 html, body, #root {
   min-height: 100%;
   background-color: var(--color-page);
   color: var(--color-text);
+  font-family: 'Outfit', system-ui, sans-serif;
 }
 
-/* Ensure theme tokens are available as utilities (Tailwind may not expose all) */
+/* Theme token utilities */
 .bg-page { background-color: var(--color-page); }
 .bg-surface { background-color: var(--color-surface); }
 .bg-accent { background-color: var(--color-accent); }
@@ -39,13 +41,13 @@ html, body, #root {
 
 /* Reusable component classes */
 .btn-primary {
-  @apply w-full py-3.5 text-base font-semibold text-white rounded-[var(--radius-button)] transition-all duration-200;
+  @apply w-full py-3.5 text-base font-semibold text-[#0F0F0F] rounded-[var(--radius-button)] transition-all duration-200;
   background-color: var(--color-accent);
   box-shadow: var(--shadow-button);
 }
 .btn-primary:hover {
   background-color: var(--color-accent-hover);
-  box-shadow: 0 2px 4px 0 rgb(0 0 0 / 0.08);
+  box-shadow: 0 0 20px rgba(45, 212, 191, 0.35);
 }
 .btn-primary:active {
   transform: translateY(0.5px);
@@ -59,26 +61,28 @@ html, body, #root {
   box-shadow: var(--shadow-button);
 }
 .btn-secondary:hover {
-  background-color: #F3F4F6;
-  border-color: #D1D5DB;
+  background-color: var(--color-surface-elevated);
+  border-color: var(--color-text-muted);
 }
 
 .btn-ghost {
-  @apply py-2 text-sm font-medium text-[var(--color-text-muted)] rounded-[var(--radius-button)] transition-colors duration-150;
+  @apply py-2 text-sm font-medium rounded-[var(--radius-button)] transition-colors duration-150;
+  color: var(--color-text-muted);
 }
 .btn-ghost:hover {
   color: var(--color-text);
-  background-color: rgba(0,0,0,0.04);
+  background-color: rgba(255, 255, 255, 0.06);
 }
 
 .btn-back {
   @apply px-4 py-2 text-sm font-medium rounded-[var(--radius-button)] transition-all duration-200;
-  background-color: var(--color-text);
-  color: var(--color-surface);
+  background-color: var(--color-surface-elevated);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
 }
 .btn-back:hover {
-  background-color: #1F2937;
-  box-shadow: var(--shadow-button);
+  background-color: #3F3F46;
+  border-color: var(--color-text-muted);
 }
 
 .card {
@@ -89,13 +93,19 @@ html, body, #root {
 }
 
 .input-soft {
-  @apply rounded-[var(--radius-input)] bg-[var(--color-surface)] transition-colors duration-150;
+  @apply rounded-[var(--radius-input)] transition-colors duration-150;
+  background-color: var(--color-surface);
   border: 1px solid var(--color-input-border);
+  color: var(--color-text);
 }
 .input-soft:focus {
   @apply outline-none ring-2;
   border-color: var(--color-accent);
-  box-shadow: 0 0 0 3px rgba(26, 188, 156, 0.15);
+  box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.2);
+}
+
+.input-soft::placeholder {
+  color: var(--color-text-muted);
 }
 
 /* Emoji as "stars": prominent, centered */
@@ -107,8 +117,8 @@ html, body, #root {
 
 .text-correct { color: var(--color-correct); }
 .text-incorrect { color: var(--color-incorrect); }
-.bg-correct-subtle { background-color: rgba(39, 174, 96, 0.08); }
-.bg-incorrect-subtle { background-color: rgba(231, 76, 60, 0.08); }
+.bg-correct-subtle { background-color: rgba(52, 211, 153, 0.15); border: 1px solid rgba(52, 211, 153, 0.3); }
+.bg-incorrect-subtle { background-color: rgba(248, 113, 113, 0.15); border: 1px solid rgba(248, 113, 113, 0.3); }
 
 /* Smooth transitions for screen changes / feedback */
 .screen-enter {
@@ -141,13 +151,13 @@ html, body, #root {
 
 .scrollbar-thin {
   scrollbar-width: thin;
-  scrollbar-color: #9ca3af #e5e7eb;
+  scrollbar-color: #52525b #27272A;
 }
 .scrollbar-thumb-gray-400::-webkit-scrollbar-thumb {
-  background-color: #9ca3af;
+  background-color: #52525b;
   border-radius: 8px;
 }
 .scrollbar-track-gray-200::-webkit-scrollbar-track {
-  background-color: #e5e7eb;
+  background-color: #27272A;
   border-radius: 8px;
 }

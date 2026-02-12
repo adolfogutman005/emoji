@@ -112,7 +112,7 @@ export const FeedbackScreen = ({
 
       <div className="flex flex-wrap gap-2 justify-center">
         <button
-          className="px-3 py-2 text-sm font-medium rounded-lg transition-colors bg-amber-100 text-amber-800 border border-amber-200 hover:bg-amber-200 disabled:opacity-50"
+          className="px-3 py-2 text-sm font-medium rounded-lg transition-colors bg-amber-900/60 text-amber-200 border border-amber-700/50 hover:bg-amber-800/60 disabled:opacity-50"
           onClick={async () => {
             if (discoveredAdded || discoveredAdding) return;
             setDiscoveredAdding(true);
