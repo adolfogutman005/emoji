@@ -1,0 +1,83 @@
+const API_BASE = '/api';
+
+export const sendToServer = async (endpoint: string, payload: any) => {
+  try {
+    const res = await fetch(`${API_BASE}${endpoint}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      const text = await res.text().catch(() => '');
+      console.error('Server request failed:', {
+        endpoint,
+        status: res.status,
+        statusText: res.statusText,
+        body: text,
+      });
+      return null;
+    }
+    return await res.json();
+  } catch (err) {
+    console.error('Server request failed', err);
+    return null;
+  }
+};
+
+export const getFromServer = async (endpoint: string) => {
+  try {
+    const res = await fetch(`${API_BASE}${endpoint}`);
+    if (!res.ok) {
+      const text = await res.text().catch(() => '');
+      console.error('Server request failed:', {
+        endpoint,
+        status: res.status,
+        statusText: res.statusText,
+        body: text,
+      });
+      return null;
+    }
+    return await res.json();
+  } catch (err) {
+    console.error('Server request failed', err);
+    return null;
+  }
+};
+
+export const createRepresentation = async (payload: {
+  concept_id: string;
+  user_id: string;
+  emojis: string[];
+}) => {
+  return await sendToServer('/create-representation', payload);
+  
+};
+
+export const getRandomRepresentation = async (conceptId: string) => {
+  return await getFromServer(`/random-representation/${conceptId}`);
+};
+
+export const submitGuess = async (payload: {
+  user_id: string;
+  rep_id: string;
+  guessed_word: string;
+}) => {
+  return await sendToServer('/submit-guess', payload);
+};
+
+
+export const getFeedbackData = async (conceptId: string) => {
+  return await getFromServer(`/concept-data/${conceptId}`);
+};
+
+export const getRandomCreatedConcept = async () => {
+  return await getFromServer('/concept/random-created');
+};
+
+export const getConceptByPostId = async (postId: string) => {
+  return await getFromServer(`/concept/by-post/${postId}`);
+};
+
+export const getConceptStats = async (conceptId: string) => {
+  return await getFromServer(`/concept/${conceptId}/stats`);
+};

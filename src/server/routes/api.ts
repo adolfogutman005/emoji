@@ -1,0 +1,386 @@
+import { Hono } from 'hono';
+import type {
+  CreateRepresentationResponse,
+  GuessResponse,
+  LeaderboardResponse,
+  RandomConceptResponse,
+} from '../../shared/api';
+import {
+  createRepresentation,
+  getConceptById,
+  getLeaderboardFromKv,
+  getRandomConcept,
+  submitGuess,
+} from '../game';
+import { getKv, getKvSource } from '../kv';
+
+type Env = {
+  kv?: {
+    get: <T>(key: string) => Promise<T | undefined | null>;
+    set: <T>(key: string, value: T) => Promise<void>;
+  };
+};
+
+type ErrorResponse = {
+  error: string;
+};
+
+export const api = new Hono<{ Bindings: Env }>();
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+
+const getString = (obj: Record<string, unknown>, key: string): string => {
+  const value = obj[key];
+  return typeof value === 'string' ? value : '';
+};
+
+const getStringArray = (
+  obj: Record<string, unknown>,
+  key: string
+): string[] | null => {
+  const value = obj[key];
+  if (!Array.isArray(value)) {
+    return null;
+  }
+  if (!value.every((e) => typeof e === 'string')) {
+    return null;
+  }
+  return value;
+};
+
+api.get('/concept/random', async (c) => {
+  const concept = getRandomConcept();
+  return c.json<RandomConceptResponse>(concept);
+});
+
+api.post('/create', async (c) => {
+  const kv = getKv(c.env);
+  const body: unknown = await c.req.json();
+  const obj = isRecord(body) ? body : {};
+  const conceptId = getString(obj, 'conceptId');
+  const userId = getString(obj, 'userId');
+  const emojis = getStringArray(obj, 'emojis');
+
+  if (!conceptId || !userId || !emojis) {
+    return c.json<ErrorResponse>(
+      { error: 'conceptId, userId and emojis are required' },
+      400
+    );
+  }
+
+  if (emojis.length !== 5) {
+    return c.json<ErrorResponse>({ error: 'Exactly 5 emojis are required' }, 400);
+  }
+
+  const concept = getConceptById(conceptId);
+  if (!concept) {
+    return c.json<ErrorResponse>({ error: 'Unknown concept' }, 400);
+  }
+
+  const repId = await createRepresentation(
+    kv,
+    conceptId,
+    userId,
+    emojis,
+    concept.answer
+  );
+
+  return c.json<CreateRepresentationResponse>({ repId });
+});
+
+api.post('/guess', async (c) => {
+  const kv = getKv(c.env);
+  const body: unknown = await c.req.json();
+  const obj = isRecord(body) ? body : {};
+  const repId = getString(obj, 'repId');
+  const userId = getString(obj, 'userId');
+  const guess = getString(obj, 'guess');
+
+  if (!repId || !userId || !guess) {
+    return c.json<ErrorResponse>(
+      { error: 'repId, userId and guess are required' },
+      400
+    );
+  }
+
+  const result = await submitGuess(kv, repId, userId, guess);
+
+  if ('error' in result) {
+    return c.json<GuessResponse>({
+      correct: false,
+      error: result.error,
+    });
+  }
+
+  return c.json<GuessResponse>({
+    correct: result.correct,
+  });
+});
+
+api.get('/leaderboard', async (c) => {
+  const kv = getKv(c.env);
+  const entries = await getLeaderboardFromKv(kv);
+
+  const response: LeaderboardResponse = {
+    entries,
+  };
+
+  return c.json<LeaderboardResponse>(response);
+});
+
+api.get('/concept/by-post/:postId', async (c) => {
+  const kv = getKv(c.env);
+  const postId = c.req.param('postId');
+  if (!postId) {
+    return c.json<ErrorResponse>({ error: 'postId is required' }, 400);
+  }
+
+  const conceptId = await kv.get<string>(`post:${postId}:conceptId`);
+  if (!conceptId) {
+    return c.json<ErrorResponse>({ error: 'No concept for this post' }, 404);
+  }
+
+  const concept = await kv.get<{
+    id: string;
+    answer: string;
+    category: string;
+  }>(`concept:${conceptId}`);
+
+  if (!concept) {
+    return c.json<ErrorResponse>({ error: 'Concept not found' }, 404);
+  }
+
+  return c.json(concept);
+});
+
+api.get('/concept/:conceptId/stats', async (c) => {
+  const kv = getKv(c.env);
+  const conceptId = c.req.param('conceptId');
+  if (!conceptId) {
+    return c.json<ErrorResponse>({ error: 'conceptId is required' }, 400);
+  }
+
+  const repIds = (await kv.get<string[]>(`concept:${conceptId}:reps`)) ?? [];
+  const reps = await Promise.all(
+    repIds.map(async (id) => {
+      const rep = await kv.get<{ correct?: number; total?: number }>(`rep:${id}`);
+      return {
+        correct: rep?.correct ?? 0,
+        total: rep?.total ?? 0,
+      };
+    })
+  );
+
+  const total = reps.reduce((acc, r) => acc + r.total, 0);
+  const correct = reps.reduce((acc, r) => acc + r.correct, 0);
+  const percentCorrect = total > 0 ? Math.round((correct / total) * 100) : 0;
+
+  return c.json({ percentCorrect, totalGuesses: total });
+});
+
+api.get('/concept/random-created', async (c) => {
+  const kv = getKv(c.env);
+  console.log('/api/concept/random-created kv source:', getKvSource(c.env));
+  const allIds = (await kv.get<string[]>('concepts:all')) ?? [];
+  console.log('/api/concept/random-created concepts:all:', allIds);
+  if (allIds.length === 0) {
+    return c.json<ErrorResponse>({ error: 'No concepts available' }, 404);
+  }
+
+  const conceptId = allIds[Math.floor(Math.random() * allIds.length)]!;
+  const concept = await kv.get<{
+    id: string;
+    answer: string;
+    category: string;
+  }>(`concept:${conceptId}`);
+
+  if (!concept) {
+    return c.json<ErrorResponse>({ error: 'Concept not found' }, 404);
+  }
+
+  return c.json(concept);
+});
+
+api.post('/create-representation', async (c) => {
+  const kv = getKv(c.env);
+  const body: unknown = await c.req.json();
+  const obj = isRecord(body) ? body : {};
+  const concept_id = getString(obj, 'concept_id');
+  const user_id = getString(obj, 'user_id');
+  const emojis = getStringArray(obj, 'emojis');
+
+  if (!concept_id || !user_id || !emojis || emojis.length !== 5) {
+    return c.json<ErrorResponse>({ error: 'Invalid payload' }, 400);
+  }
+
+  const concept =
+    (await kv.get<{
+      id: string;
+      answer: string;
+      category: string;
+    }>(`concept:${concept_id}`)) ?? getConceptById(concept_id);
+
+  if (!concept) {
+    return c.json<ErrorResponse>({ error: 'Unknown concept' }, 400);
+  }
+
+  const repId = await createRepresentation(
+    kv,
+    concept_id,
+    user_id,
+    emojis,
+    concept.answer
+  );
+
+  return c.json({ repId });
+});
+
+api.get('/random-representation/:concept_id', async (c) => {
+  const kv = getKv(c.env);
+  const conceptId = c.req.param('concept_id');
+  const repsKey = `concept:${conceptId}:reps`;
+  const repIds = (await kv.get<string[]>(repsKey)) ?? [];
+  
+
+  if (repIds.length === 0) {
+    return c.json<ErrorResponse>(
+      { error: 'No representations found for this concept' },
+      404
+    );
+  }
+
+  const repId = repIds[Math.floor(Math.random() * repIds.length)]!;
+
+  const rep = await kv.get<{
+    concept_id: string;
+    user_id: string;
+    emojis: string[];
+    correct: number;
+    total: number;
+    answer: string;
+  }>(`rep:${repId}`);
+
+  if (!rep) {
+    return c.json<ErrorResponse>({ error: 'Representation data not found' }, 404);
+  }
+
+  const concept =
+    (await kv.get<{
+      id: string;
+      answer: string;
+      category: string;
+    }>(`concept:${rep.concept_id}`)) ?? getConceptById(rep.concept_id);
+
+  if (!concept) {
+    return c.json<ErrorResponse>({ error: 'Representation data not found' }, 404);
+  }
+
+  return c.json({
+    repId,
+    concept_id: rep.concept_id,
+    user_id: rep.user_id,
+    emojis: Array.isArray(rep.emojis) ? rep.emojis : [],
+    correct: rep.correct ?? 0,
+    total: rep.total ?? 0,
+    answer: concept.answer,
+    category: concept.category,
+  });
+});
+
+api.post('/submit-guess', async (c) => {
+  const kv = getKv(c.env);
+  const body: unknown = await c.req.json();
+  const obj = isRecord(body) ? body : {};
+  const user_id = getString(obj, 'user_id');
+  const rep_id = getString(obj, 'rep_id');
+  const guessed_word = getString(obj, 'guessed_word');
+
+  if (!user_id || !rep_id || !guessed_word) {
+    return c.json<ErrorResponse>({ error: 'Invalid payload' }, 400);
+  }
+
+  const repKey = `rep:${rep_id}`;
+  const repData = await kv.get<{
+    concept_id: string;
+    user_id: string;
+    emojis: string[];
+    correct: number;
+    total: number;
+    answer: string;
+  }>(repKey);
+
+  if (!repData || !repData.concept_id) {
+    return c.json<ErrorResponse>({ error: 'Representation not found' }, 404);
+  }
+
+  const conceptId = repData.concept_id;
+  const conceptData =
+    (await kv.get<{ answer: string }>(`concept:${conceptId}`)) ??
+    undefined;
+  const canonicalAnswer = (conceptData?.answer || repData.answer || '').toString();
+  if (!canonicalAnswer) {
+    return c.json<ErrorResponse>({ error: 'Concept answer missing on server' }, 500);
+  }
+
+  const normalize = (s: string) => s.replace(/\s+/g, '').toUpperCase();
+  const isCorrect = normalize(guessed_word) === normalize(canonicalAnswer);
+
+  const guessedUsersKey = `${repKey}:guessed_users`;
+  const guessedUsers = (await kv.get<string[]>(guessedUsersKey)) ?? [];
+  if (!guessedUsers.includes(user_id)) {
+    guessedUsers.push(user_id);
+    await kv.set(guessedUsersKey, guessedUsers);
+  }
+
+  const updatedRep = {
+    ...repData,
+    correct: (repData.correct ?? 0) + (isCorrect ? 1 : 0),
+    total: (repData.total ?? 0) + 1,
+  };
+  await kv.set(repKey, updatedRep);
+
+  const answersKey = `concept:${conceptId}:answers`;
+  const answers =
+    (await kv.get<Record<string, number>>(answersKey)) ?? {};
+  const ans = guessed_word.toUpperCase();
+  answers[ans] = (answers[ans] ?? 0) + 1;
+  await kv.set(answersKey, answers);
+
+  return c.json({ correct: isCorrect, concept_id: conceptId });
+});
+
+api.get('/concept-data/:concept_id', async (c) => {
+  const kv = getKv(c.env);
+  const conceptId = c.req.param('concept_id');
+  const repIds =
+    (await kv.get<string[]>(`concept:${conceptId}:reps`)) ?? [];
+
+  const reps = await Promise.all(
+    repIds.map(async (id) => {
+      const data = await kv.get<{
+        emojis: string[];
+        correct: number;
+        total: number;
+      }>(`rep:${id}`);
+
+      return {
+        repId: id,
+        emojis: Array.isArray(data?.emojis) ? data.emojis : [],
+        correct: data?.correct ?? 0,
+        total: data?.total ?? 0,
+      };
+    })
+  );
+
+  const allAnswers =
+    (await kv.get<Record<string, number>>(
+      `concept:${conceptId}:answers`
+    )) ?? {};
+  const answersArr = Object.entries(allAnswers).map(([answer, count]) => ({
+    answer,
+    count,
+  }));
+
+  return c.json({ reps, answers: answersArr });
+});
