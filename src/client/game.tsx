@@ -3,13 +3,14 @@ import './index.css';
 import { StrictMode, useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
-import { context } from '@devvit/web/client';
+import { context, navigateTo, showToast } from '@devvit/web/client';
 import { GuessScreen } from './GuessScreen';
 import { FeedbackScreen } from './FeedbackScreen';
 import { CreateScreen } from './CreateScreen';
 import { RedditInfoScreen } from './RedditInfoScreen';
 import {
   getConceptByPostId,
+  getConceptPost,
   getConceptStats,
   getDiscovered,
   getLeaderboardCreator,
@@ -345,9 +346,19 @@ type DiscoveredConcept = {
   category: string;
 };
 
+const buildPostUrl = (postId: string, subreddit?: string | null) => {
+  const shortId = postId.replace(/^t3_/, '');
+  const sub =
+    subreddit ??
+    (context as { subredditName?: string }).subredditName ??
+    'reddit';
+  return `https://www.reddit.com/r/${sub}/comments/${shortId}`;
+};
+
 const DiscoveredScreen = ({ navigate }: MainMenuProps) => {
   const [concepts, setConcepts] = useState<DiscoveredConcept[]>([]);
   const [loading, setLoading] = useState(true);
+  const [goToPostLoadingId, setGoToPostLoadingId] = useState<string | null>(null);
 
   const userId =
     (context as { userId?: string }).userId ??
@@ -417,9 +428,44 @@ const DiscoveredScreen = ({ navigate }: MainMenuProps) => {
                 {(byCategory[category] ?? []).map((c) => (
                   <li
                     key={c.id}
-                    className="py-2 px-3 rounded-lg border border-gray-200 bg-white text-gray-900"
+                    className="py-2 px-3 rounded-lg border border-gray-200 bg-white text-gray-900 flex flex-wrap items-center justify-between gap-2"
                   >
-                    {c.answer}
+                    <span className="font-medium">{c.answer}</span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        className="px-3 py-1.5 text-sm font-medium bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300"
+                        onClick={() => navigate('reddit-info', { concept: c })}
+                      >
+                        Get more Information
+                      </button>
+                      <button
+                        type="button"
+                        className="px-3 py-1.5 text-sm font-medium bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed"
+                        disabled={goToPostLoadingId === c.id}
+                        onClick={async () => {
+                          setGoToPostLoadingId(c.id);
+                          try {
+                            const data = (await getConceptPost(c.id)) as {
+                              postId?: string;
+                              subreddit?: string;
+                            } | null;
+                            const postId = data?.postId;
+                            if (postId) {
+                              navigateTo(
+                                buildPostUrl(postId, data?.subreddit ?? null)
+                              );
+                            } else {
+                              showToast('No post linked for this concept');
+                            }
+                          } finally {
+                            setGoToPostLoadingId(null);
+                          }
+                        }}
+                      >
+                        {goToPostLoadingId === c.id ? '…' : 'Go to Post'}
+                      </button>
+                    </div>
                   </li>
                 ))}
               </ul>
