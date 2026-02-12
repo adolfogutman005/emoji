@@ -7,13 +7,16 @@ import { context } from '@devvit/web/client';
 import { GuessScreen } from './GuessScreen';
 import { FeedbackScreen } from './FeedbackScreen'; 
 import { CreateScreen } from './CreateScreen';
-import { getConceptByPostId, getConceptStats } from './serverApi';
+import { getConceptByPostId, getConceptStats, getRandomConceptByCategory } from './serverApi';
+import { CATEGORIES } from '../shared/categories';
 // Define all screen names
 type Screen = 'main' | 'guess' | 'create' | 'categories' | 'leaderboard' | 'discovered' | 'feedback';
 
+type NavigateFn = (screen: Screen, data?: { concept?: Concept }) => void;
+
 // --- Main Menu Component ---
 type MainMenuProps = {
-  navigate: (screen: Screen) => void;
+  navigate: NavigateFn;
 };
 
 type Concept = {
@@ -119,14 +122,99 @@ const PostHome = ({ navigate, concept }: PostHomeProps) => {
   );
 };
 
-const CategoriesScreen = ({ navigate }: MainMenuProps) => (
-  <div className="flex flex-col items-center justify-center min-h-screen gap-4">
-    <h2 className="text-2xl font-bold">Categories Screen</h2>
-    <button className="px-4 py-2 bg-gray-800 text-white rounded-lg" onClick={() => navigate('main')}>
-      Back
-    </button>
-  </div>
-);
+type CategoriesScreenProps = {
+  navigate: NavigateFn;
+};
+
+const CategoriesScreen = ({ navigate }: CategoriesScreenProps) => {
+  const [loadingCategory, setLoadingCategory] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleCreate = async (category: string) => {
+    setError(null);
+    setLoadingCategory(category);
+    try {
+      const data = await getRandomConceptByCategory(category);
+      if (data && typeof data.id === 'string') {
+        const concept: Concept = {
+          id: data.id,
+          answer: typeof data.answer === 'string' ? data.answer : '',
+          category: typeof data.category === 'string' ? data.category : category,
+        };
+        navigate('create', { concept });
+      } else {
+        setError(`No concepts found for ${category}`);
+      }
+    } finally {
+      setLoadingCategory(null);
+    }
+  };
+
+  const handleGuess = async (category: string) => {
+    setError(null);
+    setLoadingCategory(category);
+    try {
+      const data = await getRandomConceptByCategory(category);
+      if (data && typeof data.id === 'string') {
+        const concept: Concept = {
+          id: data.id,
+          answer: typeof data.answer === 'string' ? data.answer : '',
+          category: typeof data.category === 'string' ? data.category : category,
+        };
+        navigate('guess', { concept });
+      } else {
+        setError(`No concepts found for ${category}`);
+      }
+    } finally {
+      setLoadingCategory(null);
+    }
+  };
+
+  return (
+    <div className="flex flex-col min-h-screen p-4">
+      <div className="flex items-center justify-between mb-6">
+        <h2 className="text-2xl font-bold text-gray-900">Categories</h2>
+        <button
+          className="px-4 py-2 bg-gray-800 text-white rounded-lg hover:bg-gray-900 transition-colors"
+          onClick={() => navigate('main')}
+        >
+          Back
+        </button>
+      </div>
+      {error && (
+        <div className="mb-4 p-3 rounded-lg bg-red-50 text-red-700 text-sm">
+          {error}
+        </div>
+      )}
+      <ul className="flex flex-col gap-2">
+        {CATEGORIES.map((category) => (
+          <li
+            key={category}
+            className="flex items-center justify-between gap-4 py-3 px-4 rounded-lg border border-gray-200 bg-white"
+          >
+            <span className="font-medium text-gray-900">{category}</span>
+            <div className="flex gap-2 shrink-0">
+              <button
+                className="px-3 py-1.5 text-sm font-medium bg-[#d93900] text-white rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50"
+                onClick={() => void handleCreate(category)}
+                disabled={loadingCategory !== null}
+              >
+                {loadingCategory === category ? '…' : 'Create'}
+              </button>
+              <button
+                className="px-3 py-1.5 text-sm font-medium bg-gray-800 text-white rounded-lg hover:bg-gray-900 transition-colors disabled:opacity-50"
+                onClick={() => void handleGuess(category)}
+                disabled={loadingCategory !== null}
+              >
+                {loadingCategory === category ? '…' : 'Guess'}
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+};
 
 const LeaderboardScreen = ({ navigate }: MainMenuProps) => (
   <div className="flex flex-col items-center justify-center min-h-screen gap-4">
@@ -152,11 +240,18 @@ const App = () => {
   const [feedbackData, setFeedbackData] = useState<any>(null); // data passed to feedback
   const [postConcept, setPostConcept] = useState<Concept | null>(null);
   const [postConceptLoaded, setPostConceptLoaded] = useState(false);
+  const [categoryConcept, setCategoryConcept] = useState<Concept | null>(null);
 
   // Custom navigate function for GuessScreen
-  const navigate = (target: Screen, data?: any) => {
+  const navigate = (target: Screen, data?: { concept?: Concept } & any) => {
     if (target === 'feedback' && data) {
       setFeedbackData(data); // save data for feedback screen
+    }
+    if (target === 'main') {
+      setCategoryConcept(null);
+    }
+    if (data?.concept && (target === 'create' || target === 'guess')) {
+      setCategoryConcept(data.concept);
     }
     setScreen(target);
   };
@@ -194,16 +289,22 @@ const App = () => {
       ) : (
         <MainMenu navigate={navigate} />
       ),
-    guess: postConcept ? (
-      <GuessScreen navigate={navigate} concept={postConcept} />
-    ) : (
-      <GuessScreen navigate={navigate} />
-    ),
-    create: postConcept ? (
-      <CreateScreen navigate={navigate} concept={postConcept} />
-    ) : (
-      <CreateScreen navigate={navigate} />
-    ),
+    guess: (() => {
+      const concept = categoryConcept ?? postConcept ?? undefined;
+      return concept ? (
+        <GuessScreen navigate={navigate} concept={concept} />
+      ) : (
+        <GuessScreen navigate={navigate} />
+      );
+    })(),
+    create: (() => {
+      const concept = categoryConcept ?? postConcept ?? undefined;
+      return concept ? (
+        <CreateScreen navigate={navigate} concept={concept} />
+      ) : (
+        <CreateScreen navigate={navigate} />
+      );
+    })(),
     categories: <CategoriesScreen navigate={navigate} />,
     leaderboard: <LeaderboardScreen navigate={navigate} />,
     discovered: <DiscoveredScreen navigate={navigate} />,

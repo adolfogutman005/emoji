@@ -179,6 +179,32 @@ api.get('/concept/:conceptId/stats', async (c) => {
   return c.json({ percentCorrect, totalGuesses: total });
 });
 
+api.get('/concept/random-by-category/:category', async (c) => {
+  const kv = getKv(c.env);
+  const category = c.req.param('category');
+  console.log('KV source:', getKvSource(c.env));
+
+  const all = (await kv.get<string[]>('concepts:all')) ?? [];
+  const candidates = [];
+
+  for (const id of all) {
+    const raw = await kv.get(`concept:${id}`);
+    if (raw && typeof raw === 'object' && raw !== null) {
+      const obj = raw as any;
+      if (obj.category === category) {
+        candidates.push(obj);
+      }
+    }
+  }
+
+  if (candidates.length === 0) {
+    return c.json({ error: 'No concepts found for this category' }, 404);
+  }
+
+  const random = candidates[Math.floor(Math.random() * candidates.length)];
+  return c.json(random);
+});
+
 api.get('/concept/random-created', async (c) => {
   const kv = getKv(c.env);
   console.log('/api/concept/random-created kv source:', getKvSource(c.env));

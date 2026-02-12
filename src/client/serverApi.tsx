@@ -78,6 +78,10 @@ export const getConceptByPostId = async (postId: string) => {
   return await getFromServer(`/concept/by-post/${postId}`);
 };
 
+export const getRandomConceptByCategory = async (category: string) => {
+  return await getFromServer(`/concept/random-by-category/${encodeURIComponent(category)}`);
+};
+
 export const getConceptStats = async (conceptId: string) => {
   return await getFromServer(`/concept/${conceptId}/stats`);
 };
