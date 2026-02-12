@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { context } from '@devvit/web/client';
 import { EMOJI_CATEGORIES } from './emojiData';
-import { createRepresentation, getRandomCreatedConcept } from './serverApi';
+import { addToDiscovered, createRepresentation, getRandomCreatedConcept } from './serverApi';
 
 type Screen =
   | 'main'
@@ -33,6 +33,8 @@ export const CreateScreen = ({ navigate, concept: conceptProp }: CreateScreenPro
   const [selectedCategory, setSelectedCategory] = useState<string>(
     categoryKeys[0] ?? ''
   );
+  const [discoveredAdding, setDiscoveredAdding] = useState(false);
+  const [discoveredAdded, setDiscoveredAdded] = useState(false);
 
   const allFilled = emojis.every((e) => e !== '');
 
@@ -43,6 +45,7 @@ export const CreateScreen = ({ navigate, concept: conceptProp }: CreateScreenPro
     if (conceptProp) {
       setConcept(conceptProp);
       setConceptLoading(false);
+      setDiscoveredAdded(false);
       return;
     }
     const load = async () => {
@@ -140,6 +143,44 @@ export const CreateScreen = ({ navigate, concept: conceptProp }: CreateScreenPro
         <h2 className="text-2xl font-bold text-center mb-4">
           No concepts yet
         </h2>
+      )}
+
+      {/* Add to Discovered + placeholders (only when concept is loaded) */}
+      {concept && (
+        <div className="flex flex-wrap gap-2 justify-center mb-4">
+          <button
+            className="px-3 py-1.5 text-sm font-medium bg-amber-100 text-amber-800 border border-amber-300 rounded-lg hover:bg-amber-200 disabled:opacity-50"
+            onClick={async () => {
+              if (discoveredAdded || discoveredAdding) return;
+              setDiscoveredAdding(true);
+              const userId =
+                (context as { userId?: string }).userId ??
+                context.username ??
+                'anonymous';
+              const res = await addToDiscovered({
+                conceptId: concept.id,
+                userId,
+              });
+              setDiscoveredAdding(false);
+              if (res?.ok) setDiscoveredAdded(true);
+            }}
+            disabled={discoveredAdding || discoveredAdded}
+          >
+            {discoveredAdded ? 'Added to Discovered' : discoveredAdding ? '…' : 'Add to Discovered'}
+          </button>
+          <button
+            className="px-3 py-1.5 text-sm font-medium bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300"
+            onClick={() => {}}
+          >
+            Get more Information
+          </button>
+          <button
+            className="px-3 py-1.5 text-sm font-medium bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300"
+            onClick={() => {}}
+          >
+            Go to Post
+          </button>
+        </div>
       )}
 
       {/* Emoji input boxes */}

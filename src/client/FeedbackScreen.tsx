@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { getFeedbackData } from './serverApi'; // fetch reps + answers from backend
+import { context } from '@devvit/web/client';
+import { addToDiscovered, getFeedbackData } from './serverApi';
 
-type Screen = 'main' | 'guess' | 'feedback';
+type Screen = 'main' | 'guess' | 'feedback' | 'discovered';
 type FeedbackScreenProps = {
   navigate: (screen: Screen) => void;
   concept: { id: string; answer: string; category: string };
@@ -12,7 +13,7 @@ type FeedbackScreenProps = {
 export const FeedbackScreen = ({
   navigate,
   concept,
-  userGuessedWord,
+  userGuessedWord: _userGuessedWord,
   correct,
 }: FeedbackScreenProps) => {
   const [allAnswers, setAllAnswers] = useState<{ answer: string; count: number }[]>([]);
@@ -20,6 +21,8 @@ export const FeedbackScreen = ({
     { emojis: string[]; correct: number; total: number }[]
   >([]);
   const [loading, setLoading] = useState(true);
+  const [discoveredAdding, setDiscoveredAdding] = useState(false);
+  const [discoveredAdded, setDiscoveredAdded] = useState(false);
 
   useEffect(() => {
     const fetchFeedback = async () => {
@@ -63,6 +66,41 @@ export const FeedbackScreen = ({
       <p className="text-lg">
         The Word was: <span className="font-semibold">{concept.answer}</span>
       </p>
+
+      <div className="flex flex-wrap gap-2 justify-center">
+        <button
+          className="px-3 py-1.5 text-sm font-medium bg-amber-100 text-amber-800 border border-amber-300 rounded-lg hover:bg-amber-200 disabled:opacity-50"
+          onClick={async () => {
+            if (discoveredAdded || discoveredAdding) return;
+            setDiscoveredAdding(true);
+            const userId =
+              (context as { userId?: string }).userId ??
+              context.username ??
+              'anonymous';
+            const res = await addToDiscovered({
+              conceptId: concept.id,
+              userId,
+            });
+            setDiscoveredAdding(false);
+            if (res?.ok) setDiscoveredAdded(true);
+          }}
+          disabled={discoveredAdding || discoveredAdded}
+        >
+          {discoveredAdded ? 'Added to Discovered' : discoveredAdding ? '…' : 'Add to Discovered'}
+        </button>
+        <button
+          className="px-3 py-1.5 text-sm font-medium bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300"
+          onClick={() => {}}
+        >
+          Get more Information
+        </button>
+        <button
+          className="px-3 py-1.5 text-sm font-medium bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300"
+          onClick={() => {}}
+        >
+          Go to Post
+        </button>
+      </div>
 
       <div className="flex w-full gap-8 justify-center flex-wrap">
         {/* Most common answers */}

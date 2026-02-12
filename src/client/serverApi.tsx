@@ -85,3 +85,16 @@ export const getRandomConceptByCategory = async (category: string) => {
 export const getConceptStats = async (conceptId: string) => {
   return await getFromServer(`/concept/${conceptId}/stats`);
 };
+
+export const addToDiscovered = async (payload: {
+  conceptId: string;
+  userId: string;
+}) => {
+  return await sendToServer('/discovered', payload);
+};
+
+export const getDiscovered = async (userId: string) => {
+  return await getFromServer(
+    `/discovered?userId=${encodeURIComponent(userId)}`
+  );
+};

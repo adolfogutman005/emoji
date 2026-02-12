@@ -410,3 +410,67 @@ api.get('/concept-data/:concept_id', async (c) => {
 
   return c.json({ reps, answers: answersArr });
 });
+
+type DiscoveredConcept = {
+  id: string;
+  answer: string;
+  category: string;
+};
+
+api.post('/discovered', async (c) => {
+  const kv = getKv(c.env);
+  const body: unknown = await c.req.json();
+  const obj = isRecord(body) ? body : {};
+  const conceptId = getString(obj, 'conceptId');
+  const userId = getString(obj, 'userId');
+
+  if (!conceptId || !userId) {
+    return c.json<ErrorResponse>(
+      { error: 'conceptId and userId are required' },
+      400
+    );
+  }
+
+  const concept =
+    (await kv.get<DiscoveredConcept>(`concept:${conceptId}`)) ??
+    getConceptById(conceptId);
+  if (!concept) {
+    return c.json<ErrorResponse>({ error: 'Concept not found' }, 404);
+  }
+
+  const key = `discovered:${userId}`;
+  const existing =
+    (await kv.get<string[]>(key)) ?? [];
+  if (existing.includes(conceptId)) {
+    return c.json({ ok: true, added: false });
+  }
+  await kv.set(key, [...existing, conceptId]);
+  return c.json({ ok: true, added: true });
+});
+
+api.get('/discovered', async (c) => {
+  const kv = getKv(c.env);
+  const userId = c.req.query('userId');
+  if (!userId) {
+    return c.json<ErrorResponse>({ error: 'userId query is required' }, 400);
+  }
+
+  const key = `discovered:${userId}`;
+  const conceptIds = (await kv.get<string[]>(key)) ?? [];
+  const concepts: DiscoveredConcept[] = [];
+
+  for (const id of conceptIds) {
+    const concept =
+      (await kv.get<DiscoveredConcept>(`concept:${id}`)) ??
+      getConceptById(id);
+    if (concept) {
+      concepts.push({
+        id: concept.id,
+        answer: concept.answer,
+        category: concept.category,
+      });
+    }
+  }
+
+  return c.json({ concepts });
+});

@@ -7,7 +7,7 @@ import { context } from '@devvit/web/client';
 import { GuessScreen } from './GuessScreen';
 import { FeedbackScreen } from './FeedbackScreen'; 
 import { CreateScreen } from './CreateScreen';
-import { getConceptByPostId, getConceptStats, getRandomConceptByCategory } from './serverApi';
+import { getConceptByPostId, getConceptStats, getDiscovered, getRandomConceptByCategory } from './serverApi';
 import { CATEGORIES } from '../shared/categories';
 // Define all screen names
 type Screen = 'main' | 'guess' | 'create' | 'categories' | 'leaderboard' | 'discovered' | 'feedback';
@@ -225,14 +225,97 @@ const LeaderboardScreen = ({ navigate }: MainMenuProps) => (
   </div>
 );
 
-const DiscoveredScreen = ({ navigate }: MainMenuProps) => (
-  <div className="flex flex-col items-center justify-center min-h-screen gap-4">
-    <h2 className="text-2xl font-bold">Discovered Screen</h2>
-    <button className="px-4 py-2 bg-gray-800 text-white rounded-lg" onClick={() => navigate('main')}>
-      Back
-    </button>
-  </div>
-);
+type DiscoveredConcept = {
+  id: string;
+  answer: string;
+  category: string;
+};
+
+const DiscoveredScreen = ({ navigate }: MainMenuProps) => {
+  const [concepts, setConcepts] = useState<DiscoveredConcept[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const userId =
+    (context as { userId?: string }).userId ??
+    context.username ??
+    'anonymous';
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      setLoading(true);
+      const data = await getDiscovered(userId);
+      if (cancelled) return;
+      const list = Array.isArray(data?.concepts) ? data.concepts : [];
+      setConcepts(
+        list.filter((c: unknown): c is DiscoveredConcept =>
+          typeof c === 'object' &&
+          c !== null &&
+          typeof (c as DiscoveredConcept).id === 'string' &&
+          typeof (c as DiscoveredConcept).answer === 'string' &&
+          typeof (c as DiscoveredConcept).category === 'string'
+        )
+      );
+      setLoading(false);
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
+  const byCategory = concepts.reduce<Record<string, DiscoveredConcept[]>>(
+    (acc, c) => {
+      const cat = c.category || 'Other';
+      if (!acc[cat]) acc[cat] = [];
+      acc[cat].push(c);
+      return acc;
+    },
+    {}
+  );
+
+  const categoriesOrdered = [
+    ...CATEGORIES.filter((cat) => (byCategory[cat]?.length ?? 0) > 0),
+    ...((byCategory['Other']?.length ?? 0) > 0 ? ['Other'] : []),
+  ];
+
+  return (
+    <div className="flex flex-col min-h-screen p-4">
+      <div className="flex items-center justify-between mb-6">
+        <h2 className="text-2xl font-bold text-gray-900">Discovered</h2>
+        <button
+          className="px-4 py-2 bg-gray-800 text-white rounded-lg hover:bg-gray-900 transition-colors"
+          onClick={() => navigate('main')}
+        >
+          Back
+        </button>
+      </div>
+      {loading ? (
+        <div className="text-gray-500">Loading...</div>
+      ) : concepts.length === 0 ? (
+        <p className="text-gray-500">No discovered concepts yet. Add concepts from Create or after guessing.</p>
+      ) : (
+        <div className="flex flex-col gap-6">
+          {categoriesOrdered.map((category) => (
+            <section key={category}>
+              <h3 className="text-lg font-semibold text-gray-800 mb-2">{category}</h3>
+              <ul className="flex flex-col gap-1">
+                {(byCategory[category] ?? []).map((c) => (
+                  <li
+                    key={c.id}
+                    className="py-2 px-3 rounded-lg border border-gray-200 bg-white text-gray-900"
+                  >
+                    {c.answer}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
 
 // --- Main App ---
 const App = () => {
