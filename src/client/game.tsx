@@ -36,35 +36,41 @@ type Concept = {
 };
 
 const MainMenu = ({ navigate }: MainMenuProps) => (
-  <div className="flex flex-col items-center justify-center min-h-screen gap-8 p-6 bg-page screen-enter">
-    <h1 className="text-3xl font-bold text-text text-center tracking-tight">
-      The Emoji Academia
-    </h1>
-    <p className="text-text-muted text-sm text-center -mt-4">
-      Guess the concept from emojis — or create your own
-    </p>
+  <div className="flex flex-col items-center justify-center min-h-screen gap-8 p-6 bg-page">
+    <h1 className="text-3xl font-bold text-fg tracking-tight">The Emoji Academia</h1>
 
-    <div className="flex flex-col gap-3 w-full max-w-[280px]">
-      <button className="btn-primary" onClick={() => navigate('guess')}>
+    <div className="flex flex-col gap-4 w-full max-w-sm">
+      <button
+        className="btn-primary"
+        onClick={() => navigate('guess')}
+      >
         Guess
       </button>
       <button
-        className="w-full py-3.5 text-base font-semibold text-white rounded-lg transition-all duration-200 hover:opacity-95"
-        style={{ backgroundColor: 'var(--color-accent-secondary)' }}
+        className="btn-secondary"
         onClick={() => navigate('create')}
       >
         Create
       </button>
     </div>
 
-    <div className="flex flex-col gap-2 w-full max-w-[280px] mt-2">
-      <button className="btn-secondary" onClick={() => navigate('categories')}>
+    <div className="flex flex-col gap-2 w-full max-w-sm mt-2">
+      <button
+        className="btn-ghost"
+        onClick={() => navigate('categories')}
+      >
         Categories
       </button>
-      <button className="btn-secondary" onClick={() => navigate('leaderboard')}>
+      <button
+        className="btn-ghost"
+        onClick={() => navigate('leaderboard')}
+      >
         Leaderboard
       </button>
-      <button className="btn-secondary" onClick={() => navigate('discovered')}>
+      <button
+        className="btn-ghost"
+        onClick={() => navigate('discovered')}
+      >
         Discovered
       </button>
     </div>
@@ -99,19 +105,21 @@ const PostHome = ({ navigate, concept }: PostHomeProps) => {
   }, [concept.id]);
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen gap-6 p-6 bg-page screen-enter">
-      <h1 className="text-3xl font-bold text-text text-center">
+    <div className="flex flex-col items-center justify-center min-h-screen gap-6 p-6 bg-page">
+      <h1 className="text-4xl font-bold text-fg text-center tracking-tight">
         {concept.category}
       </h1>
-      <p className="text-text-muted text-sm text-center">{statsText}</p>
+      <div className="text-muted text-center">{statsText}</div>
 
-      <div className="flex flex-col gap-3 w-full max-w-[280px]">
-        <button className="btn-primary" onClick={() => navigate('guess')}>
+      <div className="flex flex-col gap-4 w-full max-w-sm">
+        <button
+          className="btn-primary"
+          onClick={() => navigate('guess')}
+        >
           Guess
         </button>
         <button
-          className="w-full py-3.5 text-base font-semibold text-white rounded-lg transition-all duration-200"
-          style={{ backgroundColor: 'var(--color-accent-secondary)' }}
+          className="btn-secondary"
           onClick={() => navigate('create')}
         >
           Create
@@ -170,36 +178,38 @@ const CategoriesScreen = ({ navigate }: CategoriesScreenProps) => {
   };
 
   return (
-    <div className="flex flex-col min-h-screen p-6 bg-page screen-enter">
+    <div className="flex flex-col min-h-screen p-6 bg-page">
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-xl font-bold text-text">Categories</h2>
-        <button className="btn-back" onClick={() => navigate('main')}>
+        <h2 className="text-2xl font-bold text-fg tracking-tight">Categories</h2>
+        <button
+          className="px-4 py-2 rounded-xl font-medium bg-card border border-border text-fg hover:bg-card-hover transition-colors"
+          onClick={() => navigate('main')}
+        >
           Back
         </button>
       </div>
       {error && (
-        <div className="mb-4 p-3 rounded-lg bg-incorrect-subtle text-incorrect text-sm border border-incorrect/20">
+        <div className="mb-4 p-3 rounded-xl bg-error/15 text-error text-sm border border-error/30">
           {error}
         </div>
       )}
-      <ul className="flex flex-col gap-3">
+      <ul className="flex flex-col gap-2">
         {CATEGORIES.map((category) => (
           <li
             key={category}
-            className="card flex items-center justify-between gap-4 py-3.5 px-4"
+            className="card flex items-center justify-between gap-4 py-3 px-4"
           >
-            <span className="font-medium text-text">{category}</span>
+            <span className="font-medium text-fg">{category}</span>
             <div className="flex gap-2 shrink-0">
               <button
-                className="px-3 py-2 text-sm font-medium text-white rounded-lg transition-all duration-200 hover:opacity-90 disabled:opacity-50"
-                style={{ backgroundColor: 'var(--color-accent-secondary)' }}
+                className="px-4 py-2 text-sm font-medium bg-accent text-white rounded-lg hover:bg-accent-hover transition-all disabled:opacity-50 shadow-sm"
                 onClick={() => void handleCreate(category)}
                 disabled={loadingCategory !== null}
               >
                 {loadingCategory === category ? '…' : 'Create'}
               </button>
               <button
-                className="px-3 py-2 text-sm font-medium text-white rounded-lg transition-all duration-200 hover:opacity-90 disabled:opacity-50 bg-accent"
+                className="px-4 py-2 text-sm font-medium bg-purple text-white rounded-lg hover:bg-purple-hover transition-all disabled:opacity-50 shadow-sm"
                 onClick={() => void handleGuess(category)}
                 disabled={loadingCategory !== null}
               >
@@ -239,42 +249,45 @@ const LeaderboardScreen = ({ navigate }: MainMenuProps) => {
   }, []);
 
   return (
-    <div className="flex flex-col min-h-screen p-6 bg-page screen-enter">
+    <div className="flex flex-col min-h-screen p-6 bg-page">
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-xl font-bold text-text">Leaderboard</h2>
-        <button className="btn-back" onClick={() => navigate('main')}>
+        <h2 className="text-2xl font-bold text-fg tracking-tight">Leaderboard</h2>
+        <button
+          className="px-4 py-2 rounded-xl font-medium bg-card border border-border text-fg hover:bg-card-hover transition-colors"
+          onClick={() => navigate('main')}
+        >
           Back
         </button>
       </div>
       {loading ? (
-        <p className="text-center text-text-muted py-8">Loading…</p>
+        <p className="text-center text-muted">Loading…</p>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 flex-1">
           <div className="flex flex-col">
-            <h3 className="text-lg font-semibold text-text mb-1">The Scholar</h3>
-            <p className="text-sm text-text-muted mb-3">Most correct guesses</p>
+            <h3 className="text-lg font-semibold text-fg mb-1">The Scholar</h3>
+            <p className="text-sm text-muted mb-3">Most correct guesses</p>
             <div className="card overflow-hidden">
               <table className="w-full text-left text-sm">
-                <thead className="bg-[var(--color-border)]/60">
+                <thead className="bg-card-hover text-fg">
                   <tr>
-                    <th className="px-3 py-2.5 font-medium text-text">#</th>
-                    <th className="px-3 py-2.5 font-medium text-text">User</th>
-                    <th className="px-3 py-2.5 font-medium text-text text-right">Score</th>
+                    <th className="px-3 py-2.5 font-medium">#</th>
+                    <th className="px-3 py-2.5 font-medium">User</th>
+                    <th className="px-3 py-2.5 text-right font-medium">Score</th>
                   </tr>
                 </thead>
-                <tbody className="text-text">
+                <tbody className="text-fg">
                   {scholar.length === 0 ? (
                     <tr>
-                      <td colSpan={3} className="px-3 py-6 text-center text-text-muted">
+                      <td colSpan={3} className="px-3 py-6 text-center text-muted">
                         No entries yet
                       </td>
                     </tr>
                   ) : (
                     scholar.map((e, i) => (
                       <tr key={e.userId} className="border-t border-border">
-                        <td className="px-3 py-2.5 text-text-muted">{i + 1}</td>
+                        <td className="px-3 py-2.5">{i + 1}</td>
                         <td className="px-3 py-2.5">{displayUserId(e.userId)}</td>
-                        <td className="px-3 py-2.5 text-right font-medium">{e.score}</td>
+                        <td className="px-3 py-2.5 text-right">{e.score}</td>
                       </tr>
                     ))
                   )}
@@ -283,30 +296,30 @@ const LeaderboardScreen = ({ navigate }: MainMenuProps) => {
             </div>
           </div>
           <div className="flex flex-col">
-            <h3 className="text-lg font-semibold text-text mb-1">The Creator</h3>
-            <p className="text-sm text-text-muted mb-3">Best correct / total</p>
+            <h3 className="text-lg font-semibold text-fg mb-1">The Creator</h3>
+            <p className="text-sm text-muted mb-3">Best correct/total on their representations</p>
             <div className="card overflow-hidden">
               <table className="w-full text-left text-sm">
-                <thead className="bg-[var(--color-border)]/60">
+                <thead className="bg-card-hover text-fg">
                   <tr>
-                    <th className="px-3 py-2.5 font-medium text-text">#</th>
-                    <th className="px-3 py-2.5 font-medium text-text">User</th>
-                    <th className="px-3 py-2.5 font-medium text-text text-right">Score</th>
+                    <th className="px-3 py-2.5 font-medium">#</th>
+                    <th className="px-3 py-2.5 font-medium">User</th>
+                    <th className="px-3 py-2.5 text-right font-medium">Score</th>
                   </tr>
                 </thead>
-                <tbody className="text-text">
+                <tbody className="text-fg">
                   {creator.length === 0 ? (
                     <tr>
-                      <td colSpan={3} className="px-3 py-6 text-center text-text-muted">
+                      <td colSpan={3} className="px-3 py-6 text-center text-muted">
                         No entries yet
                       </td>
                     </tr>
                   ) : (
                     creator.map((e, i) => (
                       <tr key={e.userId} className="border-t border-border">
-                        <td className="px-3 py-2.5 text-text-muted">{i + 1}</td>
+                        <td className="px-3 py-2.5">{i + 1}</td>
                         <td className="px-3 py-2.5">{displayUserId(e.userId)}</td>
-                        <td className="px-3 py-2.5 text-right font-medium">
+                        <td className="px-3 py-2.5 text-right">
                           {e.totalGuesses > 0
                             ? `${Math.round(e.ratio * 100)}% (${e.totalCorrect}/${e.totalGuesses})`
                             : '—'}
@@ -389,42 +402,43 @@ const DiscoveredScreen = ({ navigate }: MainMenuProps) => {
   ];
 
   return (
-    <div className="flex flex-col min-h-screen p-6 bg-page screen-enter">
+    <div className="flex flex-col min-h-screen p-6 bg-page">
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-xl font-bold text-text">Discovered</h2>
-        <button className="btn-back" onClick={() => navigate('main')}>
+        <h2 className="text-2xl font-bold text-fg tracking-tight">Discovered</h2>
+        <button
+          className="px-4 py-2 rounded-xl font-medium bg-card border border-border text-fg hover:bg-card-hover transition-colors"
+          onClick={() => navigate('main')}
+        >
           Back
         </button>
       </div>
       {loading ? (
-        <p className="text-text-muted py-8">Loading…</p>
+        <div className="text-muted">Loading...</div>
       ) : concepts.length === 0 ? (
-        <p className="text-text-muted text-center py-8">
-          No discovered concepts yet. Add concepts from Create or after guessing.
-        </p>
+        <p className="text-muted">No discovered concepts yet. Add concepts from Create or after guessing.</p>
       ) : (
         <div className="flex flex-col gap-6">
           {categoriesOrdered.map((category) => (
             <section key={category}>
-              <h3 className="text-base font-semibold text-text mb-2">{category}</h3>
+              <h3 className="text-lg font-semibold text-fg mb-2">{category}</h3>
               <ul className="flex flex-col gap-2">
                 {(byCategory[category] ?? []).map((c) => (
                   <li
                     key={c.id}
                     className="card py-3 px-4 flex flex-wrap items-center justify-between gap-3"
                   >
-                    <span className="font-medium text-text">{c.answer}</span>
+                    <span className="font-medium text-fg">{c.answer}</span>
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        className="btn-ghost px-3 py-1.5"
+                        className="px-3 py-2 text-sm font-medium rounded-lg bg-card-hover border border-border text-fg hover:bg-border transition-colors"
                         onClick={() => navigate('reddit-info', { concept: c })}
                       >
                         Get more Information
                       </button>
                       <button
                         type="button"
-                        className="btn-secondary py-1.5 px-3 w-auto disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="px-3 py-2 text-sm font-medium rounded-lg bg-accent text-white hover:bg-accent-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         disabled={goToPostLoadingId === c.id}
                         onClick={async () => {
                           setGoToPostLoadingId(c.id);
@@ -545,8 +559,11 @@ const App = () => {
         onBack={() => navigate('main')}
       />
     ) : (
-      <div className="min-h-screen p-6 bg-page flex items-center justify-center">
-        <button className="btn-back" onClick={() => navigate('main')}>
+      <div className="min-h-screen p-4 flex items-center justify-center bg-page">
+        <button
+          className="px-4 py-2 rounded-xl font-medium bg-card border border-border text-fg hover:bg-card-hover transition-colors"
+          onClick={() => navigate('main')}
+        >
           Back
         </button>
       </div>

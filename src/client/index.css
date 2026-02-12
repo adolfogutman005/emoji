@@ -1,141 +1,47 @@
 @import 'tailwindcss';
 
-/* Design system: dark theme, Outfit font */
+/* Custom font: Outfit — modern, clean, slightly gamey */
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap');
+
 @theme {
-  --color-page: #0F0F0F;
-  --color-surface: #1A1A1A;
-  --color-surface-elevated: #252525;
-  --color-accent: #2DD4BF;
-  --color-accent-hover: #5EEAD4;
-  --color-accent-secondary: #A78BFA;
-  --color-accent-secondary-hover: #C4B5FD;
-  --color-text: #F4F4F5;
-  --color-text-muted: #A1A1AA;
-  --color-correct: #34D399;
-  --color-incorrect: #F87171;
-  --color-input-border: #3F3F46;
-  --color-border: #27272A;
-  --radius-input: 0.5rem;
-  --radius-button: 0.5rem;
-  --shadow-card: 0 4px 6px -1px rgb(0 0 0 / 0.3), 0 2px 4px -2px rgb(0 0 0 / 0.2);
-  --shadow-button: 0 1px 3px 0 rgb(0 0 0 / 0.3);
+  /* Dark theme — minimal & playful */
+  --color-page: #0f0f13;
+  --color-card: #18181c;
+  --color-card-hover: #1f1f24;
+  --color-border: #2d2d35;
+  --color-fg: #e4e4e7;
+  --color-muted: #71717a;
+  --color-accent: #1abc9c;
+  --color-accent-hover: #16a085;
+  --color-purple: #8e44ad;
+  --color-purple-hover: #7d3c98;
+  --color-success: #27ae60;
+  --color-success-hover: #229954;
+  --color-error: #e74c3c;
+  --color-error-hover: #c0392b;
+  --color-input-bg: #ffffff;
+  --color-input-border: #3f3f46;
+  --font-sans: 'Outfit', ui-sans-serif, system-ui, sans-serif;
 }
 
-/* Base: dark background, light text, Outfit font */
-html, body, #root {
-  min-height: 100%;
+/* Base: dark background, custom font, smooth transitions */
+html {
+  font-family: var(--font-sans);
+}
+body {
   background-color: var(--color-page);
-  color: var(--color-text);
-  font-family: 'Outfit', system-ui, sans-serif;
+  color: var(--color-fg);
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Theme token utilities */
-.bg-page { background-color: var(--color-page); }
-.bg-surface { background-color: var(--color-surface); }
-.bg-accent { background-color: var(--color-accent); }
-.text-text { color: var(--color-text); }
-.text-text-muted { color: var(--color-text-muted); }
-.border-border { border-color: var(--color-border); }
-.border-accent { border-color: var(--color-accent); }
-.ring-accent { --tw-ring-color: var(--color-accent); }
-
-/* Reusable component classes */
-.btn-primary {
-  @apply w-full py-3.5 text-base font-semibold text-[#0F0F0F] rounded-[var(--radius-button)] transition-all duration-200;
-  background-color: var(--color-accent);
-  box-shadow: var(--shadow-button);
-}
-.btn-primary:hover {
-  background-color: var(--color-accent-hover);
-  box-shadow: 0 0 20px rgba(45, 212, 191, 0.35);
-}
-.btn-primary:active {
-  transform: translateY(0.5px);
-}
-
-.btn-secondary {
-  @apply w-full py-2.5 text-sm font-medium rounded-[var(--radius-button)] transition-all duration-200;
-  background-color: var(--color-surface);
-  color: var(--color-text);
-  border: 1px solid var(--color-input-border);
-  box-shadow: var(--shadow-button);
-}
-.btn-secondary:hover {
-  background-color: var(--color-surface-elevated);
-  border-color: var(--color-text-muted);
-}
-
-.btn-ghost {
-  @apply py-2 text-sm font-medium rounded-[var(--radius-button)] transition-colors duration-150;
-  color: var(--color-text-muted);
-}
-.btn-ghost:hover {
-  color: var(--color-text);
-  background-color: rgba(255, 255, 255, 0.06);
-}
-
-.btn-back {
-  @apply px-4 py-2 text-sm font-medium rounded-[var(--radius-button)] transition-all duration-200;
-  background-color: var(--color-surface-elevated);
-  color: var(--color-text);
-  border: 1px solid var(--color-border);
-}
-.btn-back:hover {
-  background-color: #3F3F46;
-  border-color: var(--color-text-muted);
-}
-
-.card {
-  background-color: var(--color-surface);
-  border-radius: var(--radius-input);
-  border: 1px solid var(--color-border);
-  box-shadow: var(--shadow-card);
-}
-
-.input-soft {
-  @apply rounded-[var(--radius-input)] transition-colors duration-150;
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-input-border);
-  color: var(--color-text);
-}
-.input-soft:focus {
-  @apply outline-none ring-2;
-  border-color: var(--color-accent);
-  box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.2);
-}
-
-.input-soft::placeholder {
-  color: var(--color-text-muted);
-}
-
-/* Emoji as "stars": prominent, centered */
-.emoji-display {
-  font-size: 2.5rem;
-  line-height: 1.2;
-  @apply inline-flex items-center justify-center;
-}
-
-.text-correct { color: var(--color-correct); }
-.text-incorrect { color: var(--color-incorrect); }
-.bg-correct-subtle { background-color: rgba(52, 211, 153, 0.15); border: 1px solid rgba(52, 211, 153, 0.3); }
-.bg-incorrect-subtle { background-color: rgba(248, 113, 113, 0.15); border: 1px solid rgba(248, 113, 113, 0.3); }
-
-/* Smooth transitions for screen changes / feedback */
-.screen-enter {
-  animation: fadeIn 0.2s ease-out;
-}
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
+/* Scrollable areas — dark scrollbar */
 .scrollable-x {
   display: flex;
   flex-wrap: nowrap;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-x;
-  -webkit-transform: translate3d(0,0,0);
+  -webkit-transform: translate3d(0, 0, 0);
 }
 .scrollable-x > * {
   flex: 0 0 auto;
@@ -146,18 +52,69 @@ html, body, #root {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
-  -webkit-transform: translate3d(0,0,0);
+  -webkit-transform: translate3d(0, 0, 0);
 }
 
 .scrollbar-thin {
   scrollbar-width: thin;
-  scrollbar-color: #52525b #27272A;
+  scrollbar-color: #3f3f46 #1f1f24;
 }
 .scrollbar-thumb-gray-400::-webkit-scrollbar-thumb {
-  background-color: #52525b;
+  background-color: #3f3f46;
   border-radius: 8px;
 }
 .scrollbar-track-gray-200::-webkit-scrollbar-track {
-  background-color: #27272A;
+  background-color: #1f1f24;
   border-radius: 8px;
+}
+
+/* Utility classes for consistent UI */
+.btn-primary {
+  @apply w-full py-4 text-lg font-semibold rounded-xl transition-all duration-200;
+  background-color: var(--color-accent);
+  color: white;
+}
+.btn-primary:hover {
+  background-color: var(--color-accent-hover);
+  box-shadow: 0 4px 14px rgba(26, 188, 156, 0.35);
+}
+
+.btn-secondary {
+  @apply w-full py-4 text-lg font-semibold rounded-xl transition-all duration-200;
+  background-color: var(--color-purple);
+  color: white;
+}
+.btn-secondary:hover {
+  background-color: var(--color-purple-hover);
+  box-shadow: 0 4px 14px rgba(142, 68, 173, 0.35);
+}
+
+.btn-ghost {
+  @apply w-full py-2 rounded-xl font-medium transition-all duration-200;
+  background-color: var(--color-card-hover);
+  color: var(--color-fg);
+  border: 1px solid var(--color-border);
+}
+.btn-ghost:hover {
+  background-color: var(--color-border);
+}
+
+.card {
+  background-color: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.input-field {
+  background-color: var(--color-input-bg);
+  color: #1a1a1a;
+  border: 1px solid var(--color-input-border);
+  border-radius: 8px;
+  transition: box-shadow 0.2s, border-color 0.2s;
+}
+.input-field:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px rgba(26, 188, 156, 0.2);
 }

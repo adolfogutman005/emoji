@@ -79,8 +79,8 @@ export const FeedbackScreen = ({
 
   if (loading) {
     return (
-      <div className="min-h-screen p-6 bg-page flex flex-col items-center justify-center">
-        <p className="text-text-muted">Loading feedback…</p>
+      <div className="min-h-screen p-6 flex items-center justify-center bg-page">
+        <p className="text-muted">Loading feedback...</p>
       </div>
     );
   }
@@ -100,19 +100,22 @@ export const FeedbackScreen = ({
     .sort((a, b) => parseFloat(b.percent) - parseFloat(a.percent)); // descending %
 
   return (
-    <div className="min-h-screen p-6 bg-page flex flex-col items-center gap-6 screen-enter">
-      <div className={`rounded-xl px-6 py-4 text-center ${correct ? 'bg-correct-subtle' : 'bg-incorrect-subtle'}`}>
-        <h1 className={`text-2xl font-bold ${correct ? 'text-correct' : 'text-incorrect'}`}>
-          {correct ? 'Correct!' : 'Incorrect'}
-        </h1>
-        <p className="text-text mt-1">
-          The word was: <span className="font-semibold">{concept.answer}</span>
-        </p>
-      </div>
+    <div className="min-h-screen p-6 bg-page flex flex-col items-center gap-6">
+      <h1
+        className={`text-3xl font-bold tracking-tight ${
+          correct ? 'text-success' : 'text-error'
+        }`}
+      >
+        {correct ? 'Correct!' : 'Incorrect'}
+      </h1>
+
+      <p className="text-lg text-fg">
+        The word was: <span className="font-semibold">{concept.answer}</span>
+      </p>
 
       <div className="flex flex-wrap gap-2 justify-center">
         <button
-          className="px-3 py-2 text-sm font-medium rounded-lg transition-colors bg-amber-900/60 text-amber-200 border border-amber-700/50 hover:bg-amber-800/60 disabled:opacity-50"
+          className="px-3 py-2 text-sm font-medium rounded-lg bg-card border border-border text-fg hover:bg-card-hover disabled:opacity-50 transition-colors"
           onClick={async () => {
             if (discoveredAdded || discoveredAdding) return;
             setDiscoveredAdding(true);
@@ -120,7 +123,10 @@ export const FeedbackScreen = ({
               (context as { userId?: string }).userId ??
               context.username ??
               'anonymous';
-            const res = await addToDiscovered({ conceptId: concept.id, userId });
+            const res = await addToDiscovered({
+              conceptId: concept.id,
+              userId,
+            });
             setDiscoveredAdding(false);
             if (res?.ok) setDiscoveredAdded(true);
           }}
@@ -128,70 +134,97 @@ export const FeedbackScreen = ({
         >
           {discoveredAdded ? 'Added to Discovered' : discoveredAdding ? '…' : 'Add to Discovered'}
         </button>
-        <button className="btn-ghost px-3 py-2" onClick={() => navigate('reddit-info', { concept })}>
+        <button
+          className="px-3 py-2 text-sm font-medium rounded-lg bg-card border border-border text-fg hover:bg-card-hover transition-colors"
+          onClick={() => navigate('reddit-info', { concept })}
+        >
           Get more Information
         </button>
         {conceptPostId === 'none' ? (
-          <button className="btn-ghost px-3 py-2 opacity-60 cursor-not-allowed" disabled title="No post linked">
+          <button
+            className="px-3 py-2 text-sm font-medium rounded-lg bg-card border border-border text-muted cursor-not-allowed"
+            disabled
+            title="No post linked for this concept"
+          >
             Go to Post
           </button>
         ) : isOnConceptPost ? (
-          <span className="px-3 py-2 text-sm text-text-muted">You&apos;re on this post</span>
+          <span className="px-3 py-2 text-sm text-muted">You&apos;re on this post</span>
         ) : conceptPostId ? (
-          <button className="btn-secondary py-2 px-3 w-auto" onClick={() => navigateTo(buildPostUrl(conceptPostId))}>
+          <button
+            className="px-3 py-2 text-sm font-medium rounded-lg bg-accent text-white hover:bg-accent-hover transition-colors"
+            onClick={() => {
+              navigateTo(buildPostUrl(conceptPostId));
+            }}
+          >
             Go to Post
           </button>
         ) : (
-          <button className="btn-ghost px-3 py-2 animate-pulse" disabled>Go to Post</button>
+          <button
+            className="px-3 py-2 text-sm font-medium rounded-lg bg-card border border-border text-muted animate-pulse"
+            disabled
+          >
+            Go to Post
+          </button>
         )}
       </div>
 
-      <div className="flex w-full gap-6 justify-center flex-wrap max-w-4xl">
-        <div className="flex-1 min-w-[260px] card overflow-hidden">
-          <h2 className="text-base font-semibold text-text px-4 py-3 border-b border-border">Most Common Answers</h2>
-          <table className="w-full text-sm text-text">
-            <thead>
-              <tr className="bg-[var(--color-border)]/50">
-                <th className="px-3 py-2 text-left font-medium">Answer</th>
-                <th className="px-3 py-2 text-left font-medium">Count</th>
-                <th className="px-3 py-2 text-right font-medium">%</th>
-              </tr>
-            </thead>
-            <tbody>
-              {answersWithPercent.map((a, i) => (
-                <tr key={i} className="border-t border-border">
-                  <td className="px-3 py-2">{a.answer}</td>
-                  <td className="px-3 py-2">{a.count}</td>
-                  <td className="px-3 py-2 text-right">{a.percent}%</td>
+      <div className="flex w-full gap-8 justify-center flex-wrap">
+        <div className="flex-1 min-w-[250px]">
+          <h2 className="text-xl font-semibold text-fg mb-2">Most Common Answers</h2>
+          <div className="card overflow-hidden">
+            <table className="w-full text-sm">
+              <thead className="bg-card-hover text-fg">
+                <tr>
+                  <th className="border-b border-border px-3 py-2.5 font-medium text-left">Answer</th>
+                  <th className="border-b border-border px-3 py-2.5 font-medium text-left">Count</th>
+                  <th className="border-b border-border px-3 py-2.5 font-medium text-left">%</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="text-fg">
+                {answersWithPercent.map((a, i) => (
+                  <tr key={i} className="border-b border-border last:border-0">
+                    <td className="px-3 py-2">{a.answer}</td>
+                    <td className="px-3 py-2">{a.count}</td>
+                    <td className="px-3 py-2">{a.percent}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
-        <div className="flex-1 min-w-[260px] card overflow-hidden">
-          <h2 className="text-base font-semibold text-text px-4 py-3 border-b border-border">Representations</h2>
-          <table className="w-full text-sm text-text">
-            <thead>
-              <tr className="bg-[var(--color-border)]/50">
-                <th className="px-3 py-2 text-left font-medium">Emojis</th>
-                <th className="px-3 py-2 text-left font-medium">Guessed</th>
-                <th className="px-3 py-2 text-right font-medium">%</th>
-              </tr>
-            </thead>
-            <tbody>
-              {representationsWithPercent.map((r, i) => (
-                <tr key={i} className="border-t border-border">
-                  <td className="px-3 py-2">{r.emojis.join(' ')}</td>
-                  <td className="px-3 py-2">{r.correct}/{r.total}</td>
-                  <td className="px-3 py-2 text-right">{r.percent}%</td>
+
+        <div className="flex-1 min-w-[250px]">
+          <h2 className="text-xl font-semibold text-fg mb-2">Representations</h2>
+          <div className="card overflow-hidden">
+            <table className="w-full text-sm">
+              <thead className="bg-card-hover text-fg">
+                <tr>
+                  <th className="border-b border-border px-3 py-2.5 font-medium text-left">Emojis</th>
+                  <th className="border-b border-border px-3 py-2.5 font-medium text-left">Guessed</th>
+                  <th className="border-b border-border px-3 py-2.5 font-medium text-left">%</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="text-fg">
+                {representationsWithPercent.map((r, i) => (
+                  <tr key={i} className="border-b border-border last:border-0">
+                    <td className="px-3 py-2">{r.emojis.join(' ')}</td>
+                    <td className="px-3 py-2">
+                      {r.correct}/{r.total}
+                    </td>
+                    <td className="px-3 py-2">{r.percent}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 
-      <button className="btn-back" onClick={() => navigate('main')}>
+      <button
+        className="mt-4 px-5 py-2.5 rounded-xl font-medium bg-accent text-white hover:bg-accent-hover transition-colors shadow-sm"
+        onClick={() => navigate('main')}
+      >
         Back to Main
       </button>
     </div>
