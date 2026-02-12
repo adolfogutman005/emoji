@@ -14,6 +14,16 @@ import {
 } from '../game';
 import { getKv, getKvSource } from '../kv';
 
+const CATEGORY_SUBREDDITS: Record<string, string[]> = {
+  Science: ['science', 'askscience', 'Physics'],
+  History: ['history', 'AskHistorians', 'todayilearned'],
+  Geography: ['geography', 'MapPorn', 'travel'],
+  Sports: ['sports', 'soccer', 'nba', 'nfl'],
+  Literature: ['books', 'literature', 'writing'],
+  Music: ['music', 'listentothis', 'WeAreTheMusicMakers'],
+  Cinema: ['movies', 'TrueFilm', 'cinema'],
+};
+
 type Env = {
   kv?: {
     get: <T>(key: string) => Promise<T | undefined | null>;
@@ -191,6 +201,54 @@ api.get('/concept/:conceptId/post', async (c) => {
   }
   const subreddit = await kv.get<string>(`concept:${conceptId}:subreddit`);
   return c.json({ postId, subreddit: subreddit ?? undefined });
+});
+
+type RedditInfoSubreddit = {
+  name: string;
+  url: string;
+  searchConceptUrl: string;
+};
+
+api.get('/concept/:conceptId/reddit-info', async (c) => {
+  const kv = getKv(c.env);
+  const conceptId = c.req.param('conceptId');
+  if (!conceptId) {
+    return c.json<ErrorResponse>({ error: 'conceptId is required' }, 400);
+  }
+
+  const cacheKey = `reddit-info:${conceptId}`;
+  const cached = await kv.get<{
+    subreddits: RedditInfoSubreddit[];
+    searchUrl: string;
+  }>(cacheKey);
+  if (cached) {
+    return c.json(cached);
+  }
+
+  const concept =
+    (await kv.get<{ id: string; answer: string; category: string }>(
+      `concept:${conceptId}`
+    )) ?? getConceptById(conceptId);
+  if (!concept) {
+    return c.json<ErrorResponse>({ error: 'Concept not found' }, 404);
+  }
+
+  const query = encodeURIComponent(concept.answer);
+  const searchUrl = `https://www.reddit.com/search/?q=${query}`;
+  const subredditNames =
+    CATEGORY_SUBREDDITS[concept.category] ?? CATEGORY_SUBREDDITS['Science'] ?? ['reddit'];
+  const subreddits: RedditInfoSubreddit[] = subredditNames.map((name) => ({
+    name,
+    url: `https://www.reddit.com/r/${encodeURIComponent(name)}`,
+    searchConceptUrl: `https://www.reddit.com/r/${encodeURIComponent(name)}/search/?q=${query}&restrict_sr=on`,
+  }));
+
+  const result = {
+    subreddits,
+    searchUrl,
+  };
+  await kv.set(cacheKey, result);
+  return c.json(result);
 });
 
 api.get('/concept/random-by-category/:category', async (c) => {

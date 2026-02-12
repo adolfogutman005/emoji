@@ -11,10 +11,11 @@ type Screen =
   | 'categories'
   | 'leaderboard'
   | 'discovered'
-  | 'feedback';
+  | 'feedback'
+  | 'reddit-info';
 
 type CreateScreenProps = {
-  navigate: (screen: Screen) => void;
+  navigate: (screen: Screen, data?: { concept?: Concept }) => void;
   concept?: Concept;
 };
 
@@ -213,7 +214,7 @@ export const CreateScreen = ({ navigate, concept: conceptProp }: CreateScreenPro
           </button>
           <button
             className="px-3 py-1.5 text-sm font-medium bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300"
-            onClick={() => {}}
+            onClick={() => concept && navigate('reddit-info', { concept })}
           >
             Get more Information
           </button>

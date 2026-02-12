@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { context, navigateTo } from '@devvit/web/client';
 import { addToDiscovered, getConceptPost, getFeedbackData } from './serverApi';
 
-type Screen = 'main' | 'guess' | 'feedback' | 'discovered';
+type Screen = 'main' | 'guess' | 'feedback' | 'discovered' | 'reddit-info';
 type FeedbackScreenProps = {
-  navigate: (screen: Screen) => void;
+  navigate: (screen: Screen, data?: { concept?: { id: string; answer: string; category: string } }) => void;
   concept: { id: string; answer: string; category: string };
   userGuessedWord: string;
   correct: boolean;
@@ -126,7 +126,7 @@ export const FeedbackScreen = ({
         </button>
         <button
           className="px-3 py-1.5 text-sm font-medium bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300"
-          onClick={() => {}}
+          onClick={() => navigate('reddit-info', { concept })}
         >
           Get more Information
         </button>

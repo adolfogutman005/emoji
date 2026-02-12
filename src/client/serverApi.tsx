@@ -102,3 +102,13 @@ export const getDiscovered = async (userId: string) => {
 export const getConceptPost = async (conceptId: string) => {
   return await getFromServer(`/concept/${conceptId}/post`);
 };
+
+export type RedditInfoSubreddit = {
+  name: string;
+  url: string;
+  searchConceptUrl: string;
+};
+
+export const getRedditInfo = async (conceptId: string) => {
+  return await getFromServer(`/concept/${conceptId}/reddit-info`);
+};

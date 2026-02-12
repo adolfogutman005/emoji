@@ -5,12 +5,13 @@ import type { ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { context } from '@devvit/web/client';
 import { GuessScreen } from './GuessScreen';
-import { FeedbackScreen } from './FeedbackScreen'; 
+import { FeedbackScreen } from './FeedbackScreen';
 import { CreateScreen } from './CreateScreen';
+import { RedditInfoScreen } from './RedditInfoScreen';
 import { getConceptByPostId, getConceptStats, getDiscovered, getRandomConceptByCategory } from './serverApi';
 import { CATEGORIES } from '../shared/categories';
 // Define all screen names
-type Screen = 'main' | 'guess' | 'create' | 'categories' | 'leaderboard' | 'discovered' | 'feedback';
+type Screen = 'main' | 'guess' | 'create' | 'categories' | 'leaderboard' | 'discovered' | 'feedback' | 'reddit-info';
 
 type NavigateFn = (screen: Screen, data?: { concept?: Concept }) => void;
 
@@ -324,6 +325,7 @@ const App = () => {
   const [postConcept, setPostConcept] = useState<Concept | null>(null);
   const [postConceptLoaded, setPostConceptLoaded] = useState(false);
   const [categoryConcept, setCategoryConcept] = useState<Concept | null>(null);
+  const [redditInfoConcept, setRedditInfoConcept] = useState<Concept | null>(null);
 
   // Custom navigate function for GuessScreen
   const navigate = (target: Screen, data?: { concept?: Concept } & any) => {
@@ -332,9 +334,13 @@ const App = () => {
     }
     if (target === 'main') {
       setCategoryConcept(null);
+      setRedditInfoConcept(null);
     }
     if (data?.concept && (target === 'create' || target === 'guess')) {
       setCategoryConcept(data.concept);
+    }
+    if (data?.concept && target === 'reddit-info') {
+      setRedditInfoConcept(data.concept);
     }
     setScreen(target);
   };
@@ -391,9 +397,24 @@ const App = () => {
     categories: <CategoriesScreen navigate={navigate} />,
     leaderboard: <LeaderboardScreen navigate={navigate} />,
     discovered: <DiscoveredScreen navigate={navigate} />,
+    'reddit-info': redditInfoConcept ? (
+      <RedditInfoScreen
+        concept={redditInfoConcept}
+        onBack={() => navigate('main')}
+      />
+    ) : (
+      <div className="min-h-screen p-4 flex items-center justify-center">
+        <button
+          className="px-4 py-2 bg-gray-800 text-white rounded-lg"
+          onClick={() => navigate('main')}
+        >
+          Back
+        </button>
+      </div>
+    ),
     feedback: feedbackData ? (
       <FeedbackScreen
-        navigate={setScreen}
+        navigate={navigate}
         concept={feedbackData.concept}
         userGuessedWord={feedbackData.userGuessedWord}
         correct={feedbackData.correct}
