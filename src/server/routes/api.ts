@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { reddit } from '@devvit/web/server';
 import type {
   CreateRepresentationResponse,
+  CreatorLeaderboardResponse,
   GuessResponse,
   LeaderboardResponse,
   RandomConceptResponse,
@@ -138,6 +139,56 @@ api.get('/leaderboard', async (c) => {
   };
 
   return c.json<LeaderboardResponse>(response);
+});
+
+const SCHOLAR_TOP_N = 50;
+const CREATOR_MIN_GUESSES = 1;
+const CREATOR_TOP_N = 50;
+
+api.get('/leaderboard/scholar', async (c) => {
+  const kv = getKv(c.env);
+  const userIds = (await kv.get<string[]>('leaderboard:scholar:userIds')) ?? [];
+  const entries = await Promise.all(
+    userIds.map(async (userId) => {
+      const score = (await kv.get<number>(`user:${userId}:correctGuesses`)) ?? 0;
+      return { userId, score };
+    })
+  );
+  const sorted = entries
+    .filter((e) => e.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, SCHOLAR_TOP_N);
+
+  return c.json<LeaderboardResponse>({ entries: sorted });
+});
+
+api.get('/leaderboard/creator', async (c) => {
+  const kv = getKv(c.env);
+  const userIds = (await kv.get<string[]>('leaderboard:creator:userIds')) ?? [];
+  const entries = await Promise.all(
+    userIds.map(async (userId) => {
+      const stats =
+        (await kv.get<{ totalCorrect: number; totalGuesses: number }>(
+          `user:${userId}:creatorStats`
+        )) ?? { totalCorrect: 0, totalGuesses: 0 };
+      const ratio =
+        stats.totalGuesses > 0
+          ? Math.round((stats.totalCorrect / stats.totalGuesses) * 100) / 100
+          : 0;
+      return {
+        userId,
+        totalCorrect: stats.totalCorrect,
+        totalGuesses: stats.totalGuesses,
+        ratio,
+      };
+    })
+  );
+  const sorted = entries
+    .filter((e) => e.totalGuesses >= CREATOR_MIN_GUESSES)
+    .sort((a, b) => b.ratio - a.ratio)
+    .slice(0, CREATOR_TOP_N);
+
+  return c.json<CreatorLeaderboardResponse>({ entries: sorted });
 });
 
 api.get('/concept/by-post/:postId', async (c) => {
@@ -493,6 +544,38 @@ api.post('/submit-guess', async (c) => {
   const ans = guessed_word.toUpperCase();
   answers[ans] = (answers[ans] ?? 0) + 1;
   await kv.set(answersKey, answers);
+
+  // Scholar leaderboard: correct guesses per user
+  if (isCorrect) {
+    const scholarScoreKey = `user:${user_id}:correctGuesses`;
+    const scholarScore = (await kv.get<number>(scholarScoreKey)) ?? 0;
+    await kv.set(scholarScoreKey, scholarScore + 1);
+    const scholarIdsKey = 'leaderboard:scholar:userIds';
+    const scholarIds = (await kv.get<string[]>(scholarIdsKey)) ?? [];
+    if (!scholarIds.includes(user_id)) {
+      await kv.set(scholarIdsKey, [...scholarIds, user_id]);
+    }
+  }
+
+  // Creator leaderboard: correct/total on their representations
+  const creatorId = repData.user_id;
+  if (creatorId) {
+    const creatorStatsKey = `user:${creatorId}:creatorStats`;
+    const creatorStats = (await kv.get<{ totalCorrect: number; totalGuesses: number }>(creatorStatsKey)) ?? {
+      totalCorrect: 0,
+      totalGuesses: 0,
+    };
+    const updated = {
+      totalCorrect: creatorStats.totalCorrect + (isCorrect ? 1 : 0),
+      totalGuesses: creatorStats.totalGuesses + 1,
+    };
+    await kv.set(creatorStatsKey, updated);
+    const creatorIdsKey = 'leaderboard:creator:userIds';
+    const creatorIds = (await kv.get<string[]>(creatorIdsKey)) ?? [];
+    if (!creatorIds.includes(creatorId)) {
+      await kv.set(creatorIdsKey, [...creatorIds, creatorId]);
+    }
+  }
 
   return c.json({ correct: isCorrect, concept_id: conceptId });
 });

@@ -40,3 +40,14 @@ export type LeaderboardEntry = {
 export type LeaderboardResponse = {
   entries: LeaderboardEntry[];
 };
+
+export type CreatorLeaderboardEntry = {
+  userId: string;
+  totalCorrect: number;
+  totalGuesses: number;
+  ratio: number;
+};
+
+export type CreatorLeaderboardResponse = {
+  entries: CreatorLeaderboardEntry[];
+};

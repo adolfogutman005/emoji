@@ -1,3 +1,8 @@
+import type {
+  CreatorLeaderboardResponse,
+  LeaderboardResponse,
+} from '../shared/api';
+
 const API_BASE = '/api';
 
 export const sendToServer = async (endpoint: string, payload: any) => {
@@ -119,4 +124,12 @@ export type RedditInfoPost = {
 
 export const getRedditInfo = async (conceptId: string) => {
   return await getFromServer(`/concept/${conceptId}/reddit-info`);
+};
+
+export const getLeaderboardScholar = async () => {
+  return (await getFromServer('/leaderboard/scholar')) as LeaderboardResponse | null;
+};
+
+export const getLeaderboardCreator = async () => {
+  return (await getFromServer('/leaderboard/creator')) as CreatorLeaderboardResponse | null;
 };

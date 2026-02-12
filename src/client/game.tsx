@@ -8,7 +8,15 @@ import { GuessScreen } from './GuessScreen';
 import { FeedbackScreen } from './FeedbackScreen';
 import { CreateScreen } from './CreateScreen';
 import { RedditInfoScreen } from './RedditInfoScreen';
-import { getConceptByPostId, getConceptStats, getDiscovered, getRandomConceptByCategory } from './serverApi';
+import {
+  getConceptByPostId,
+  getConceptStats,
+  getDiscovered,
+  getLeaderboardCreator,
+  getLeaderboardScholar,
+  getRandomConceptByCategory,
+} from './serverApi';
+import type { CreatorLeaderboardEntry, LeaderboardEntry } from '../shared/api';
 import { CATEGORIES } from '../shared/categories';
 // Define all screen names
 type Screen = 'main' | 'guess' | 'create' | 'categories' | 'leaderboard' | 'discovered' | 'feedback' | 'reddit-info';
@@ -217,14 +225,119 @@ const CategoriesScreen = ({ navigate }: CategoriesScreenProps) => {
   );
 };
 
-const LeaderboardScreen = ({ navigate }: MainMenuProps) => (
-  <div className="flex flex-col items-center justify-center min-h-screen gap-4">
-    <h2 className="text-2xl font-bold">Leaderboard Screen</h2>
-    <button className="px-4 py-2 bg-gray-800 text-white rounded-lg" onClick={() => navigate('main')}>
-      Back
-    </button>
-  </div>
-);
+const displayUserId = (userId: string) =>
+  userId && userId !== 'anonymous' ? userId.slice(0, 8) + '…' : 'Anonymous';
+
+const LeaderboardScreen = ({ navigate }: MainMenuProps) => {
+  const [scholar, setScholar] = useState<LeaderboardEntry[]>([]);
+  const [creator, setCreator] = useState<CreatorLeaderboardEntry[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const [scholarRes, creatorRes] = await Promise.all([
+        getLeaderboardScholar(),
+        getLeaderboardCreator(),
+      ]);
+      if (cancelled) return;
+      setScholar(scholarRes?.entries ?? []);
+      setCreator(creatorRes?.entries ?? []);
+      setLoading(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return (
+    <div className="flex flex-col min-h-screen p-4">
+      <div className="flex items-center justify-between mb-4">
+        <h2 className="text-2xl font-bold">Leaderboard</h2>
+        <button
+          className="px-4 py-2 bg-gray-800 text-white rounded-lg"
+          onClick={() => navigate('main')}
+        >
+          Back
+        </button>
+      </div>
+      {loading ? (
+        <p className="text-center text-gray-500">Loading…</p>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 flex-1">
+          <div className="flex flex-col">
+            <h3 className="text-lg font-semibold mb-2">The Scholar</h3>
+            <p className="text-sm text-gray-500 mb-2">Most correct guesses</p>
+            <div className="border border-gray-700 rounded-lg overflow-hidden">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-gray-800 text-gray-200">
+                  <tr>
+                    <th className="px-3 py-2">#</th>
+                    <th className="px-3 py-2">User</th>
+                    <th className="px-3 py-2 text-right">Score</th>
+                  </tr>
+                </thead>
+                <tbody className="text-gray-300">
+                  {scholar.length === 0 ? (
+                    <tr>
+                      <td colSpan={3} className="px-3 py-4 text-center text-gray-500">
+                        No entries yet
+                      </td>
+                    </tr>
+                  ) : (
+                    scholar.map((e, i) => (
+                      <tr key={e.userId} className="border-t border-gray-700">
+                        <td className="px-3 py-2">{i + 1}</td>
+                        <td className="px-3 py-2">{displayUserId(e.userId)}</td>
+                        <td className="px-3 py-2 text-right">{e.score}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div className="flex flex-col">
+            <h3 className="text-lg font-semibold mb-2">The Creator</h3>
+            <p className="text-sm text-gray-500 mb-2">Best correct/total on their representations</p>
+            <div className="border border-gray-700 rounded-lg overflow-hidden">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-gray-800 text-gray-200">
+                  <tr>
+                    <th className="px-3 py-2">#</th>
+                    <th className="px-3 py-2">User</th>
+                    <th className="px-3 py-2 text-right">Score</th>
+                  </tr>
+                </thead>
+                <tbody className="text-gray-300">
+                  {creator.length === 0 ? (
+                    <tr>
+                      <td colSpan={3} className="px-3 py-4 text-center text-gray-500">
+                        No entries yet
+                      </td>
+                    </tr>
+                  ) : (
+                    creator.map((e, i) => (
+                      <tr key={e.userId} className="border-t border-gray-700">
+                        <td className="px-3 py-2">{i + 1}</td>
+                        <td className="px-3 py-2">{displayUserId(e.userId)}</td>
+                        <td className="px-3 py-2 text-right">
+                          {e.totalGuesses > 0
+                            ? `${Math.round(e.ratio * 100)}% (${e.totalCorrect}/${e.totalGuesses})`
+                            : '—'}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
 
 type DiscoveredConcept = {
   id: string;
