@@ -77,7 +77,13 @@ export const FeedbackScreen = ({
     };
   }, [concept.id]);
 
-  if (loading) return <div>Loading feedback...</div>;
+  if (loading) {
+    return (
+      <div className="min-h-screen p-6 bg-page flex flex-col items-center justify-center">
+        <p className="text-text-muted">Loading feedback…</p>
+      </div>
+    );
+  }
 
   // Compute percentages
   const totalAnswers = allAnswers.reduce((acc, a) => acc + a.count, 0) || 1;
@@ -94,18 +100,19 @@ export const FeedbackScreen = ({
     .sort((a, b) => parseFloat(b.percent) - parseFloat(a.percent)); // descending %
 
   return (
-    <div className="min-h-screen p-4 bg-white flex flex-col items-center gap-6">
-      <h1 className={`text-3xl font-bold ${correct ? 'text-green-600' : 'text-red-600'}`}>
-        {correct ? 'Correct!' : 'Incorrect'}
-      </h1>
-
-      <p className="text-lg">
-        The Word was: <span className="font-semibold">{concept.answer}</span>
-      </p>
+    <div className="min-h-screen p-6 bg-page flex flex-col items-center gap-6 screen-enter">
+      <div className={`rounded-xl px-6 py-4 text-center ${correct ? 'bg-correct-subtle' : 'bg-incorrect-subtle'}`}>
+        <h1 className={`text-2xl font-bold ${correct ? 'text-correct' : 'text-incorrect'}`}>
+          {correct ? 'Correct!' : 'Incorrect'}
+        </h1>
+        <p className="text-text mt-1">
+          The word was: <span className="font-semibold">{concept.answer}</span>
+        </p>
+      </div>
 
       <div className="flex flex-wrap gap-2 justify-center">
         <button
-          className="px-3 py-1.5 text-sm font-medium bg-amber-100 text-amber-800 border border-amber-300 rounded-lg hover:bg-amber-200 disabled:opacity-50"
+          className="px-3 py-2 text-sm font-medium rounded-lg transition-colors bg-amber-100 text-amber-800 border border-amber-200 hover:bg-amber-200 disabled:opacity-50"
           onClick={async () => {
             if (discoveredAdded || discoveredAdding) return;
             setDiscoveredAdding(true);
@@ -113,10 +120,7 @@ export const FeedbackScreen = ({
               (context as { userId?: string }).userId ??
               context.username ??
               'anonymous';
-            const res = await addToDiscovered({
-              conceptId: concept.id,
-              userId,
-            });
+            const res = await addToDiscovered({ conceptId: concept.id, userId });
             setDiscoveredAdding(false);
             if (res?.ok) setDiscoveredAdded(true);
           }}
@@ -124,86 +128,62 @@ export const FeedbackScreen = ({
         >
           {discoveredAdded ? 'Added to Discovered' : discoveredAdding ? '…' : 'Add to Discovered'}
         </button>
-        <button
-          className="px-3 py-1.5 text-sm font-medium bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300"
-          onClick={() => navigate('reddit-info', { concept })}
-        >
+        <button className="btn-ghost px-3 py-2" onClick={() => navigate('reddit-info', { concept })}>
           Get more Information
         </button>
         {conceptPostId === 'none' ? (
-          <button
-            className="px-3 py-1.5 text-sm font-medium bg-gray-200 text-gray-400 rounded-lg cursor-not-allowed"
-            disabled
-            title="No post linked for this concept"
-          >
+          <button className="btn-ghost px-3 py-2 opacity-60 cursor-not-allowed" disabled title="No post linked">
             Go to Post
           </button>
         ) : isOnConceptPost ? (
-          <span className="px-3 py-1.5 text-sm text-gray-500">
-            You&apos;re on this post
-          </span>
+          <span className="px-3 py-2 text-sm text-text-muted">You&apos;re on this post</span>
         ) : conceptPostId ? (
-          <button
-            className="px-3 py-1.5 text-sm font-medium bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300"
-            onClick={() => {
-              navigateTo(buildPostUrl(conceptPostId));
-            }}
-          >
+          <button className="btn-secondary py-2 px-3 w-auto" onClick={() => navigateTo(buildPostUrl(conceptPostId))}>
             Go to Post
           </button>
         ) : (
-          <button
-            className="px-3 py-1.5 text-sm font-medium bg-gray-200 text-gray-400 rounded-lg animate-pulse"
-            disabled
-          >
-            Go to Post
-          </button>
+          <button className="btn-ghost px-3 py-2 animate-pulse" disabled>Go to Post</button>
         )}
       </div>
 
-      <div className="flex w-full gap-8 justify-center flex-wrap">
-        {/* Most common answers */}
-        <div className="flex-1 min-w-[250px]">
-          <h2 className="text-xl font-semibold mb-2">Most Common Answers</h2>
-          <table className="w-full border border-gray-300">
+      <div className="flex w-full gap-6 justify-center flex-wrap max-w-4xl">
+        <div className="flex-1 min-w-[260px] card overflow-hidden">
+          <h2 className="text-base font-semibold text-text px-4 py-3 border-b border-border">Most Common Answers</h2>
+          <table className="w-full text-sm text-text">
             <thead>
-              <tr className="bg-gray-100">
-                <th className="border px-2 py-1">Answer</th>
-                <th className="border px-2 py-1">Count</th>
-                <th className="border px-2 py-1">%</th>
+              <tr className="bg-[var(--color-border)]/50">
+                <th className="px-3 py-2 text-left font-medium">Answer</th>
+                <th className="px-3 py-2 text-left font-medium">Count</th>
+                <th className="px-3 py-2 text-right font-medium">%</th>
               </tr>
             </thead>
             <tbody>
               {answersWithPercent.map((a, i) => (
-                <tr key={i}>
-                  <td className="border px-2 py-1">{a.answer}</td>
-                  <td className="border px-2 py-1">{a.count}</td>
-                  <td className="border px-2 py-1">{a.percent}%</td>
+                <tr key={i} className="border-t border-border">
+                  <td className="px-3 py-2">{a.answer}</td>
+                  <td className="px-3 py-2">{a.count}</td>
+                  <td className="px-3 py-2 text-right">{a.percent}%</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-
-        {/* Representations */}
-        <div className="flex-1 min-w-[250px]">
-          <h2 className="text-xl font-semibold mb-2">Representations</h2>
-          <table className="w-full border border-gray-300">
+        <div className="flex-1 min-w-[260px] card overflow-hidden">
+          <h2 className="text-base font-semibold text-text px-4 py-3 border-b border-border">Representations</h2>
+          <table className="w-full text-sm text-text">
             <thead>
-              <tr className="bg-gray-100">
-                <th className="border px-2 py-1">Emojis</th>
-                <th className="border px-2 py-1">Guessed</th>
-                <th className="border px-2 py-1">%</th>
+              <tr className="bg-[var(--color-border)]/50">
+                <th className="px-3 py-2 text-left font-medium">Emojis</th>
+                <th className="px-3 py-2 text-left font-medium">Guessed</th>
+                <th className="px-3 py-2 text-right font-medium">%</th>
               </tr>
             </thead>
             <tbody>
               {representationsWithPercent.map((r, i) => (
-                <tr key={i}>
-                  <td className="border px-2 py-1">{r.emojis.join(' ')}</td>
-                  <td className="border px-2 py-1">
-                    {r.correct}/{r.total}
-                  </td>
-                  <td className="border px-2 py-1">{r.percent}%</td>
+                <tr key={i} className="border-t border-border">
+                  <td className="px-3 py-2">{r.emojis.join(' ')}</td>
+                  <td className="px-3 py-2">{r.correct}/{r.total}</td>
+                  <td className="px-3 py-2 text-right">{r.percent}%</td>
                 </tr>
               ))}
             </tbody>
@@ -211,10 +191,7 @@ export const FeedbackScreen = ({
         </div>
       </div>
 
-      <button
-        className="mt-6 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg"
-        onClick={() => navigate('main')}
-      >
+      <button className="btn-back" onClick={() => navigate('main')}>
         Back to Main
       </button>
     </div>

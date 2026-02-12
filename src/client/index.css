@@ -1,29 +1,148 @@
 @import 'tailwindcss';
+
+/* Design system: minimalistic, playful, Reddit-integrated */
+@theme {
+  --color-page: #FAFAFA;
+  --color-surface: #FFFFFF;
+  --color-accent: #1ABC9C;
+  --color-accent-hover: #16A085;
+  --color-accent-secondary: #8E44AD;
+  --color-accent-secondary-hover: #7D3C98;
+  --color-text: #333333;
+  --color-text-muted: #6B7280;
+  --color-correct: #27AE60;
+  --color-incorrect: #E74C3C;
+  --color-input-border: #DDDDDD;
+  --color-border: #E5E7EB;
+  --radius-input: 0.5rem;
+  --radius-button: 0.5rem;
+  --shadow-card: 0 1px 3px 0 rgb(0 0 0 / 0.06), 0 1px 2px -1px rgb(0 0 0 / 0.06);
+  --shadow-button: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+}
+
+/* Base: soft neutral background, readable text */
+html, body, #root {
+  min-height: 100%;
+  background-color: var(--color-page);
+  color: var(--color-text);
+}
+
+/* Ensure theme tokens are available as utilities (Tailwind may not expose all) */
+.bg-page { background-color: var(--color-page); }
+.bg-surface { background-color: var(--color-surface); }
+.bg-accent { background-color: var(--color-accent); }
+.text-text { color: var(--color-text); }
+.text-text-muted { color: var(--color-text-muted); }
+.border-border { border-color: var(--color-border); }
+.border-accent { border-color: var(--color-accent); }
+.ring-accent { --tw-ring-color: var(--color-accent); }
+
+/* Reusable component classes */
+.btn-primary {
+  @apply w-full py-3.5 text-base font-semibold text-white rounded-[var(--radius-button)] transition-all duration-200;
+  background-color: var(--color-accent);
+  box-shadow: var(--shadow-button);
+}
+.btn-primary:hover {
+  background-color: var(--color-accent-hover);
+  box-shadow: 0 2px 4px 0 rgb(0 0 0 / 0.08);
+}
+.btn-primary:active {
+  transform: translateY(0.5px);
+}
+
+.btn-secondary {
+  @apply w-full py-2.5 text-sm font-medium rounded-[var(--radius-button)] transition-all duration-200;
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-input-border);
+  box-shadow: var(--shadow-button);
+}
+.btn-secondary:hover {
+  background-color: #F3F4F6;
+  border-color: #D1D5DB;
+}
+
+.btn-ghost {
+  @apply py-2 text-sm font-medium text-[var(--color-text-muted)] rounded-[var(--radius-button)] transition-colors duration-150;
+}
+.btn-ghost:hover {
+  color: var(--color-text);
+  background-color: rgba(0,0,0,0.04);
+}
+
+.btn-back {
+  @apply px-4 py-2 text-sm font-medium rounded-[var(--radius-button)] transition-all duration-200;
+  background-color: var(--color-text);
+  color: var(--color-surface);
+}
+.btn-back:hover {
+  background-color: #1F2937;
+  box-shadow: var(--shadow-button);
+}
+
+.card {
+  background-color: var(--color-surface);
+  border-radius: var(--radius-input);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-card);
+}
+
+.input-soft {
+  @apply rounded-[var(--radius-input)] bg-[var(--color-surface)] transition-colors duration-150;
+  border: 1px solid var(--color-input-border);
+}
+.input-soft:focus {
+  @apply outline-none ring-2;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px rgba(26, 188, 156, 0.15);
+}
+
+/* Emoji as "stars": prominent, centered */
+.emoji-display {
+  font-size: 2.5rem;
+  line-height: 1.2;
+  @apply inline-flex items-center justify-center;
+}
+
+.text-correct { color: var(--color-correct); }
+.text-incorrect { color: var(--color-incorrect); }
+.bg-correct-subtle { background-color: rgba(39, 174, 96, 0.08); }
+.bg-incorrect-subtle { background-color: rgba(231, 76, 60, 0.08); }
+
+/* Smooth transitions for screen changes / feedback */
+.screen-enter {
+  animation: fadeIn 0.2s ease-out;
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 .scrollable-x {
-  display: flex;            /* keep items in a single row */
-  flex-wrap: nowrap;        /* prevent wrapping */
-  overflow-x: auto;         /* enable horizontal scroll */
-  -webkit-overflow-scrolling: touch; /* smooth, momentum scrolling on iOS */
-  touch-action: pan-x;      /* allow horizontal pan gestures (prevents the container from blocking them) */
-  -webkit-transform: translate3d(0,0,0); /* sometimes helps with jank */
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
+  -webkit-transform: translate3d(0,0,0);
 }
 .scrollable-x > * {
-  flex: 0 0 auto;           /* children don't shrink, keep their width */
+  flex: 0 0 auto;
 }
 
 .emoji-grid {
-  height: 16rem;            /* you already have h-64; make sure it applies to the scroller element */
+  height: 16rem;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
   -webkit-transform: translate3d(0,0,0);
 }
-/* Add in your global CSS or tailwind overrides */
+
 .scrollbar-thin {
   scrollbar-width: thin;
-  scrollbar-color: #9ca3af #e5e7eb; /* thumb / track */
+  scrollbar-color: #9ca3af #e5e7eb;
 }
-
 .scrollbar-thumb-gray-400::-webkit-scrollbar-thumb {
   background-color: #9ca3af;
   border-radius: 8px;
@@ -32,5 +151,3 @@
   background-color: #e5e7eb;
   border-radius: 8px;
 }
-
-

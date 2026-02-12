@@ -143,46 +143,41 @@ export const GuessScreen = ({ navigate, concept: conceptProp }: GuessScreenProps
 
   const allFilled = userInput.every((c, i) => c !== '' || answerChars[i] === ' ');
 
-  if (loading) return <div>Loading...</div>;
+  if (loading) {
+    return (
+      <div className="min-h-screen p-6 bg-page flex flex-col items-center justify-center">
+        <p className="text-text-muted">Loading…</p>
+      </div>
+    );
+  }
 
   if (!concept) {
     return (
-      <div className="min-h-screen p-4 bg-white flex flex-col items-center justify-center gap-4">
-        <div>{error || 'No concept available'}</div>
-        <button
-          className="px-4 py-2 bg-gray-800 text-white rounded-lg"
-          onClick={() => navigate('main')}
-        >
-          Back
-        </button>
+      <div className="min-h-screen p-6 bg-page flex flex-col items-center justify-center gap-4">
+        <p className="text-text">{error || 'No concept available'}</p>
+        <button className="btn-back" onClick={() => navigate('main')}>Back</button>
       </div>
     );
   }
 
   if (!rep) {
     return (
-      <div className="min-h-screen p-4 bg-white flex flex-col items-center justify-center gap-4">
-        <div>{error || 'No representation available'}</div>
-        <button
-          className="px-4 py-2 bg-gray-800 text-white rounded-lg"
-          onClick={() => navigate('main')}
-        >
-          Back
-        </button>
+      <div className="min-h-screen p-6 bg-page flex flex-col items-center justify-center gap-4">
+        <p className="text-text">{error || 'No representation available'}</p>
+        <button className="btn-back" onClick={() => navigate('main')}>Back</button>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col items-center justify-start min-h-screen p-4 relative bg-white">
-      {/* Top bar */}
+    <div className="flex flex-col items-center justify-start min-h-screen p-6 relative bg-page screen-enter">
       <div className="w-full flex justify-between items-center mb-6">
-        <div className="text-lg font-semibold">{concept.category}</div>
-        <div className="flex items-center gap-2">
-          <div className="font-mono">{timeLeft}s</div>
+        <span className="text-base font-semibold text-text">{concept.category}</span>
+        <div className="flex items-center gap-3">
+          <span className="font-mono text-sm text-text-muted tabular-nums">{timeLeft}s</span>
           <button
-            className={`px-3 py-1 rounded-lg text-white ${
-              allFilled ? 'bg-green-600 hover:bg-green-700' : 'bg-gray-400 cursor-not-allowed'
+            className={`px-4 py-2 text-sm font-semibold text-white rounded-lg transition-all duration-200 ${
+              allFilled ? 'bg-accent hover:opacity-90 shadow-md' : 'bg-[var(--color-input-border)] cursor-not-allowed'
             }`}
             onClick={handleSubmit}
             disabled={!allFilled}
@@ -192,18 +187,16 @@ export const GuessScreen = ({ navigate, concept: conceptProp }: GuessScreenProps
         </div>
       </div>
 
-      {/* Emoji display */}
-      <div className="flex justify-center gap-4 text-5xl mb-8">
+      <div className="flex justify-center gap-4 mb-8 flex-wrap">
         {rep.emojis.map((e: string, i: number) => (
-          <span key={i}>{e}</span>
+          <span key={i} className="emoji-display text-[2.5rem]">{e}</span>
         ))}
       </div>
 
-      {/* Character slots */}
-      <div className="flex gap-2 flex-wrap justify-center">
+      <div className="flex gap-2 flex-wrap justify-center mb-8">
         {userInput.map((char, i) =>
           answerChars[i] === ' ' ? (
-            <div key={i} className="w-4"></div>
+            <div key={i} className="w-4" aria-hidden />
           ) : (
             <input
               key={i}
@@ -211,23 +204,18 @@ export const GuessScreen = ({ navigate, concept: conceptProp }: GuessScreenProps
               maxLength={1}
               value={char}
               ref={(el) => {
-                if (el) {
-                  inputRefs.current[i] = el;
-                }
+                if (el) inputRefs.current[i] = el;
               }}
               onChange={(e) => handleChange(i, e.target.value)}
               onKeyDown={(e) => handleKeyDown(i, e)}
-              className="w-10 h-12 text-center text-xl border-2 border-gray-400 rounded-md focus:outline-none focus:border-blue-500"
+              className="input-soft w-11 h-12 text-center text-xl font-medium text-text"
+              aria-label={`Letter ${i + 1}`}
             />
           )
         )}
       </div>
 
-      {/* Back button */}
-      <button
-        className="absolute bottom-4 left-4 px-3 py-1 bg-gray-800 text-white rounded-lg"
-        onClick={() => navigate('main')}
-      >
+      <button className="absolute bottom-6 left-6 btn-back" onClick={() => navigate('main')}>
         Back
       </button>
     </div>

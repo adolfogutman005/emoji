@@ -1,6 +1,6 @@
 // src/client/CreateScreen.tsx
 import { useEffect, useRef, useState } from 'react';
-import { context, navigateTo } from '@devvit/web/client';
+import { context, navigateTo, showToast } from '@devvit/web/client';
 import { EMOJI_CATEGORIES } from './emojiData';
 import { addToDiscovered, createRepresentation, getConceptPost, getRandomCreatedConcept } from './serverApi';
 
@@ -140,19 +140,18 @@ export const CreateScreen = ({ navigate, concept: conceptProp }: CreateScreenPro
       (context as { userId?: string }).userId ?? context.username ?? 'anonymous';
 
     try {
-     await createRepresentation({
+      await createRepresentation({
         concept_id: concept.id,
         user_id: userId,
         emojis,
       });
-
-      alert('Representation saved!');
+      showToast('Representation saved!');
       setEmojis(['', '', '', '', '']);
       setActiveIndex(null);
       navigate('main');
     } catch (err) {
       console.error(err);
-      alert('Error saving representation');
+      showToast('Error saving representation');
     }
   };
 
@@ -174,37 +173,33 @@ export const CreateScreen = ({ navigate, concept: conceptProp }: CreateScreenPro
     });
   };
 
- const showCategories = activeIndex !== null;
+  const showCategories = activeIndex !== null;
 
   return (
-    <div className="flex flex-col items-center justify-start min-h-screen p-4 bg-white">
-      {/* Concept */}
+    <div className="flex flex-col items-center justify-start min-h-screen p-6 bg-page screen-enter">
       {conceptLoading ? (
-        <h2 className="text-2xl font-bold text-center mb-4">Loading...</h2>
+        <h2 className="text-xl font-bold text-text text-center mb-4">Loading…</h2>
       ) : concept ? (
-        <h2 className="text-2xl font-bold text-center mb-4">{concept.answer}</h2>
+        <h2 className="text-xl font-bold text-text text-center mb-1">{concept.answer}</h2>
       ) : (
-        <h2 className="text-2xl font-bold text-center mb-4">
-          No concepts yet
-        </h2>
+        <h2 className="text-xl font-bold text-text text-center mb-4">No concepts yet</h2>
+      )}
+      {concept && (
+        <p className="text-sm text-text-muted mb-4">Pick 5 emojis to represent this concept</p>
       )}
 
-      {/* Add to Discovered + placeholders (only when concept is loaded) */}
       {concept && (
-        <div className="flex flex-wrap gap-2 justify-center mb-4">
+        <div className="flex flex-wrap gap-2 justify-center mb-5">
           <button
-            className="px-3 py-1.5 text-sm font-medium bg-amber-100 text-amber-800 border border-amber-300 rounded-lg hover:bg-amber-200 disabled:opacity-50"
+            className="px-3 py-2 text-sm font-medium rounded-lg transition-colors bg-amber-100 text-amber-800 border border-amber-200 hover:bg-amber-200 disabled:opacity-50"
             onClick={async () => {
               if (discoveredAdded || discoveredAdding) return;
               setDiscoveredAdding(true);
-              const userId =
+              const uid =
                 (context as { userId?: string }).userId ??
                 context.username ??
                 'anonymous';
-              const res = await addToDiscovered({
-                conceptId: concept.id,
-                userId,
-              });
+              const res = await addToDiscovered({ conceptId: concept.id, userId: uid });
               setDiscoveredAdding(false);
               if (res?.ok) setDiscoveredAdded(true);
             }}
@@ -213,51 +208,36 @@ export const CreateScreen = ({ navigate, concept: conceptProp }: CreateScreenPro
             {discoveredAdded ? 'Added to Discovered' : discoveredAdding ? '…' : 'Add to Discovered'}
           </button>
           <button
-            className="px-3 py-1.5 text-sm font-medium bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300"
+            className="btn-ghost px-3 py-2"
             onClick={() => concept && navigate('reddit-info', { concept })}
           >
             Get more Information
           </button>
           {conceptPostId === 'none' ? (
-            <button
-              className="px-3 py-1.5 text-sm font-medium bg-gray-200 text-gray-400 rounded-lg cursor-not-allowed"
-              disabled
-              title="No post linked for this concept"
-            >
+            <button className="btn-ghost px-3 py-2 opacity-60 cursor-not-allowed" disabled title="No post linked">
               Go to Post
             </button>
           ) : isOnConceptPost ? (
-            <span className="px-3 py-1.5 text-sm text-gray-500">
-              You&apos;re on this post
-            </span>
+            <span className="px-3 py-2 text-sm text-text-muted">You&apos;re on this post</span>
           ) : conceptPostId ? (
-            <button
-              className="px-3 py-1.5 text-sm font-medium bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300"
-              onClick={() => {
-                navigateTo(buildPostUrl(conceptPostId));
-              }}
-            >
+            <button className="btn-secondary py-2 px-3 w-auto" onClick={() => navigateTo(buildPostUrl(conceptPostId))}>
               Go to Post
             </button>
           ) : (
-            <button
-              className="px-3 py-1.5 text-sm font-medium bg-gray-200 text-gray-400 rounded-lg animate-pulse"
-              disabled
-            >
-              Go to Post
-            </button>
+            <button className="btn-ghost px-3 py-2 animate-pulse" disabled>Go to Post</button>
           )}
         </div>
       )}
 
-      {/* Emoji input boxes */}
-      <div className="flex justify-center gap-4 mb-4">
+      <div className="flex justify-center gap-3 mb-5">
         {emojis.map((e, i) => (
           <div
             key={i}
             onClick={() => (e ? handleClearBox(i) : handleBoxClick(i))}
-            className={`w-16 h-16 flex items-center justify-center text-3xl border-2 rounded-xl cursor-pointer ${
-              activeIndex === i ? 'border-blue-500' : 'border-gray-400'
+            className={`input-soft w-16 h-16 flex items-center justify-center text-[2rem] cursor-pointer transition-all ${
+              activeIndex === i
+                ? 'ring-2 ring-accent border-accent shadow-md'
+                : 'hover:border-[var(--color-text-muted)]'
             }`}
           >
             {e || '⬜'}
@@ -265,27 +245,26 @@ export const CreateScreen = ({ navigate, concept: conceptProp }: CreateScreenPro
         ))}
       </div>
 
-      {/* Emoji categories with scroll buttons */}
       {showCategories && (
-        <div className="flex items-center gap-1 mb-2 w-full max-w-md">
+        <div className="flex items-center gap-1 mb-3 w-full max-w-md">
           <button
             onClick={() => scrollCategory('left')}
-            className="px-2 py-1 bg-gray-300 rounded"
+            className="p-2 rounded-lg border border-border bg-surface text-text hover:bg-[var(--color-border)]/50 transition-colors"
           >
             ◀
           </button>
           <div
             ref={categoryRef}
-            className="flex gap-2 overflow-x-auto scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200 flex-1"
+            className="flex gap-2 overflow-x-auto scrollable-x scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200 flex-1 py-1"
           >
             {Object.entries(EMOJI_CATEGORIES).map(([catName, catEmojis]) => (
               <button
                 key={catName}
                 onClick={() => setSelectedCategory(catName)}
-                className={`px-3 py-1 rounded-lg min-w-[50px] flex justify-center items-center text-xl flex-shrink-0 ${
+                className={`px-3 py-2 rounded-lg min-w-[52px] flex justify-center items-center text-xl flex-shrink-0 transition-colors ${
                   selectedCategory === catName
-                    ? 'bg-blue-500 text-white'
-                    : 'bg-gray-200 text-gray-800'
+                    ? 'bg-accent text-white shadow-md'
+                    : 'card text-text hover:border-accent/30'
                 }`}
               >
                 {catEmojis[0]}
@@ -294,63 +273,59 @@ export const CreateScreen = ({ navigate, concept: conceptProp }: CreateScreenPro
           </div>
           <button
             onClick={() => scrollCategory('right')}
-            className="px-2 py-1 bg-gray-300 rounded"
+            className="p-2 rounded-lg border border-border bg-surface text-text hover:bg-[var(--color-border)]/50 transition-colors"
           >
             ▶
           </button>
         </div>
       )}
 
-      {/* Emoji grid with scroll buttons */}
       {activeIndex !== null && (
         <div className="relative mb-6 max-w-md w-full">
           <button
             onClick={() => scrollEmojiGrid('up')}
-            className="absolute top-0 left-1/2 transform -translate-x-1/2 z-10 bg-gray-300 px-2 py-1 rounded"
+            className="absolute top-0 left-1/2 -translate-x-1/2 z-10 p-2 rounded-lg border border-border bg-surface text-text hover:bg-[var(--color-border)]/50 transition-colors"
           >
             ▲
           </button>
           <div
             ref={emojiGridRef}
-            className="grid grid-cols-6 gap-2 overflow-y-auto h-64 scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200"
+            className="card grid grid-cols-6 gap-2 overflow-y-auto emoji-grid scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200 p-2"
           >
             {(EMOJI_CATEGORIES[selectedCategory] ?? []).map((emoji: string) => (
-              <div
+              <button
                 key={emoji}
+                type="button"
                 onClick={() => handleSelectEmoji(emoji)}
-                className="w-12 h-12 flex items-center justify-center text-2xl border rounded-lg cursor-pointer hover:bg-gray-200"
+                className="emoji-display w-12 h-12 rounded-lg cursor-pointer hover:bg-[var(--color-border)]/50 transition-colors border border-transparent hover:border-border"
               >
                 {emoji}
-              </div>
+              </button>
             ))}
           </div>
           <button
             onClick={() => scrollEmojiGrid('down')}
-            className="absolute bottom-0 left-1/2 transform -translate-x-1/2 z-10 bg-gray-300 px-2 py-1 rounded"
+            className="absolute bottom-0 left-1/2 -translate-x-1/2 z-10 p-2 rounded-lg border border-border bg-surface text-text hover:bg-[var(--color-border)]/50 transition-colors"
           >
             ▼
           </button>
         </div>
       )}
 
-      {/* Submit button */}
-      <button
-        className={`w-full max-w-md py-4 text-lg font-semibold text-white rounded-lg ${
-          allFilled ? 'bg-green-600 hover:bg-green-700' : 'bg-gray-400 cursor-not-allowed'
-        }`}
-        disabled={!allFilled}
-        onClick={handleSubmit}
-      >
-        Submit
-      </button>
-
-      {/* Back button */}
-      <button
-        className="mt-4 px-4 py-2 bg-gray-800 text-white rounded-lg"
-        onClick={() => navigate('main')}
-      >
-        Back
-      </button>
+      <div className="w-full max-w-md flex flex-col gap-3">
+        <button
+          className={`w-full py-3.5 text-base font-semibold text-white rounded-lg transition-all duration-200 ${
+            allFilled ? 'bg-accent hover:opacity-90 shadow-md' : 'bg-[var(--color-input-border)] cursor-not-allowed'
+          }`}
+          disabled={!allFilled}
+          onClick={handleSubmit}
+        >
+          Submit
+        </button>
+        <button className="btn-back w-full" onClick={() => navigate('main')}>
+          Back
+        </button>
+      </div>
     </div>
   );
 };
