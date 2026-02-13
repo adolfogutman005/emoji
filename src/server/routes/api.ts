@@ -30,6 +30,7 @@ type Env = {
   kv?: {
     get: <T>(key: string) => Promise<T | undefined | null>;
     set: <T>(key: string, value: T) => Promise<void>;
+    del: (key: string) => Promise<void>;
   };
 };
 

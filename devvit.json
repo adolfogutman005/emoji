@@ -28,6 +28,13 @@
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/create-concept"
+      },
+      {
+        "label": "Seed concepts (one-time)",
+        "description": "Upload baseline concepts from the list",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/seed-concepts"
       }
     ]
   },
@@ -36,7 +43,16 @@
     "createConceptForm": "/internal/form/createConceptForm"
   },
   "triggers": {
-    "onAppInstall": "/internal/triggers/on-app-install"
+    "onAppInstall": "/internal/triggers/on-app-install",
+    "onPostDelete": "/internal/triggers/on-post-delete"
+  },
+  "scheduler": {
+    "tasks": {
+      "dailyConcepts": {
+        "endpoint": "/internal/scheduler/daily-concepts",
+        "cron": "0 12 * * *"
+      }
+    }
   },
   "scripts": {
     "dev": "vite build --watch",

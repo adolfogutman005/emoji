@@ -1,6 +1,7 @@
-type Kv = {
+export type Kv = {
   get: <T>(key: string) => Promise<T | undefined | null>;
   set: <T>(key: string, value: T) => Promise<void>;
+  del: (key: string) => Promise<void>;
 };
 
 import { redis } from '@devvit/web/server';
@@ -31,6 +32,9 @@ const redisKv: Kv = {
   },
   set: async <T,>(key: string, value: T) => {
     await redis.set(key, JSON.stringify(value));
+  },
+  del: async (key: string) => {
+    await redis.del(key);
   },
 };
 
