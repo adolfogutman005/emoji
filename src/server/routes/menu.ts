@@ -7,6 +7,7 @@ import { getKv } from '../kv';
 import {
   createConceptWithPost,
   isConceptAlreadyCreated,
+  resetAllConcepts,
 } from '../core/concept';
 import { getAllConcepts } from '../../shared/conceptList';
 
@@ -114,6 +115,24 @@ menu.post('/seed-concepts', async (c) => {
     console.error('Seed concepts error:', err);
     return c.json<UiResponse>({
       showToast: { text: 'Seed failed. Check server logs.' },
+    }, 500);
+  }
+});
+
+menu.post('/reset-concepts', async (c) => {
+  try {
+    const kv = getKv(c.env);
+    const count = await resetAllConcepts(kv);
+    return c.json<UiResponse>({
+      showToast: {
+        text: `Reset complete. Removed ${count} concept(s). You can seed again.`,
+        appearance: 'success',
+      },
+    });
+  } catch (err) {
+    console.error('Reset concepts error:', err);
+    return c.json<UiResponse>({
+      showToast: { text: 'Reset failed. Check server logs.' },
     }, 500);
   }
 });

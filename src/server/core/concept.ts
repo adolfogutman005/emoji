@@ -119,3 +119,54 @@ export async function deleteConceptByPostId(
     await kv.set(allKey, next);
   }
 }
+
+/**
+ * Delete a concept and all related KV entries by concept id.
+ * Handles both concepts with a linked post and orphans (no post).
+ */
+export async function deleteConceptByConceptId(
+  kv: Kv,
+  conceptId: string
+): Promise<void> {
+  const concept = await kv.get<{ answer?: string; category?: string }>(
+    `concept:${conceptId}`
+  );
+  if (!concept) return;
+
+  const category = concept.category ?? '';
+  const answer = concept.answer ?? '';
+  const byAnswerKey = `concept:by-answer:${category}:${normalizeAnswer(answer)}`;
+  const postId = await kv.get<string>(`concept:${conceptId}:postId`);
+
+  await kv.del(`concept:${conceptId}`);
+  await kv.del(byAnswerKey);
+  if (postId) {
+    await kv.del(`post:${postId}:conceptId`);
+    if (!postId.startsWith('t3_')) {
+      await kv.del(`post:t3_${postId}:conceptId`);
+    }
+  }
+  await kv.del(`concept:${conceptId}:postId`);
+  await kv.del(`concept:${conceptId}:subreddit`);
+  await kv.del(`concept:${conceptId}:reps`);
+  await kv.del(`concept:${conceptId}:answers`);
+
+  const allKey = 'concepts:all';
+  const all = (await kv.get<string[]>(allKey)) ?? [];
+  const next = all.filter((id) => id !== conceptId);
+  if (next.length !== all.length) {
+    await kv.set(allKey, next);
+  }
+}
+
+/**
+ * Delete all concepts from KV. Use with caution (e.g. moderator reset).
+ */
+export async function resetAllConcepts(kv: Kv): Promise<number> {
+  const allIds = (await kv.get<string[]>('concepts:all')) ?? [];
+  for (const id of allIds) {
+    await deleteConceptByConceptId(kv, id);
+  }
+  await kv.set('concepts:all', []);
+  return allIds.length;
+}

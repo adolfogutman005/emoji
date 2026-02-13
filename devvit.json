@@ -35,6 +35,13 @@
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/seed-concepts"
+      },
+      {
+        "label": "Reset all concepts",
+        "description": "Delete all concepts from storage. Use with caution.",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/reset-concepts"
       }
     ]
   },
